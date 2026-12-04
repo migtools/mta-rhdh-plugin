@@ -6,6 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { strFromU8, unzipSync } from 'fflate';
 import { MemoryRouter } from 'react-router-dom';
 import { TestApiProvider } from '@backstage/frontend-test-utils';
 import {
@@ -150,8 +151,8 @@ describe('DeploymentAssetDialog', () => {
     ).toBeInTheDocument();
   });
 
-  it('downloads an archive that holds every rendered file', async () => {
-    const user = userEvent.setup();
+  /** Captures what the dialog hands to the browser as a download. */
+  function captureDownloads() {
     const blobs: Blob[] = [];
     const clicked: HTMLAnchorElement[] = [];
     jest
@@ -166,6 +167,19 @@ describe('DeploymentAssetDialog', () => {
       .mockImplementation(function capture(this: HTMLAnchorElement) {
         clicked.push(this);
       });
+    return { blobs, clicked };
+  }
+
+  async function unzip(blob: Blob): Promise<Record<string, string>> {
+    const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+    return Object.fromEntries(
+      Object.entries(files).map(([name, data]) => [name, strFromU8(data)]),
+    );
+  }
+
+  it('downloads an archive that holds every rendered file', async () => {
+    const user = userEvent.setup();
+    const { blobs, clicked } = captureDownloads();
 
     renderDialog({ api });
     await previewReady();
@@ -186,15 +200,19 @@ describe('DeploymentAssetDialog', () => {
     expect(blobs).toHaveLength(1);
     expect(clicked).toHaveLength(1);
     expect(clicked[0].download).toBe('example-app-deployment-assets.zip');
-    const text = await blobs[0].text();
-    for (const asset of sourceFiles.assets) {
-      expect(text).toContain(`example-app-deployment-assets/${asset.path}`);
-      expect(text).toContain(asset.content.split('\n')[0]);
-    }
+    expect(await unzip(blobs[0])).toEqual(
+      Object.fromEntries(
+        sourceFiles.assets.map(asset => [
+          `example-app-deployment-assets/${asset.path}`,
+          asset.content,
+        ]),
+      ),
+    );
   });
 
   it('reports an unsafe file name instead of delivering the archive', async () => {
     const user = userEvent.setup();
+    const { clicked } = captureDownloads();
     api.renderDeploymentAssets.mockResolvedValue({
       generators: ASSET_FIXTURE_GENERATORS,
       assets: [
@@ -212,10 +230,36 @@ describe('DeploymentAssetDialog', () => {
     expect(
       screen.getByText('Could not create the archive'),
     ).toBeInTheDocument();
-    expect(screen.getByText(/unsafe path segment/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The file "example-app-deployment-assets/../outside.txt" has a path that is not safe to extract.',
+      ),
+    ).toBeInTheDocument();
+    expect(clicked).toHaveLength(0);
     expect(
       screen.queryByRole('heading', { name: 'Archive downloaded' }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download ZIP' })).toBeEnabled();
+  });
+
+  it('reports a ZIP library failure in plain language', async () => {
+    const user = userEvent.setup();
+    const { clicked } = captureDownloads();
+    renderDialog({ api });
+    await previewReady();
+
+    // fflate cannot store a date after 2099 and throws its own error.
+    jest.spyOn(Date, 'now').mockReturnValue(new Date(2100, 0, 1).getTime());
+    await user.click(screen.getByRole('button', { name: 'Download ZIP' }));
+    expect(
+      screen.getByText('Could not create the archive'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The ZIP file could not be created. You can commit the files to a repository instead.',
+      ),
+    ).toBeInTheDocument();
+    expect(clicked).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Download ZIP' })).toBeEnabled();
   });
 
