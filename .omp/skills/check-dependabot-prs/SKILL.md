@@ -1,0 +1,16 @@
+---
+name: check-dependabot-prs
+description: Triage open Dependabot PRs against security advisories, label confirmed security updates when requested, and assess compatibility with the repository and its deployment targets.
+---
+
+# Check Dependabot PRs
+
+1. Identify the canonical GitHub repository (`gh repo view --json nameWithOwner`). List all open Dependabot PRs with `gh pr list -R OWNER/REPO --author app/dependabot --state open --json number,title,body,url,labels,baseRefName,headRefOid,mergeable,statusCheckRollup`. Set a sufficient limit or paginate via the API. Review each PR's actual changed files and lockfile diff, not just its title.
+2. Match each old and proposed dependency version against affected and fixed ranges in repository Dependabot alerts (`gh api --paginate 'repos/OWNER/REPO/dependabot/alerts?state=open'`), GitHub advisories, or upstream security release notes. Generic Dependabot boilerplate is not evidence. Check whether other vulnerable copies remain. If alert access is denied, use public advisories and report evidence gaps.
+3. After confirming which PRs fix a concrete vulnerability, identify any that do not already have the `alert` label. If there are any and the user has not already decided whether to label them, list those PRs and ask whether to add `alert`. Default to leaving labels unchanged if the user declines or does not answer. If the user requests or approves labeling, confirm the `alert` label exists and add it only to the confirmed security fixes they approved. Use `gh pr edit NUMBER -R OWNER/REPO --add-label alert` or the additive issues-label API. Preserve existing labels; re-list PRs and verify the result. Do not merge or change branches.
+4. For compatibility, compare each PR against the repository's actual dependency graph and the exact supported host release tags. Separate build tooling, dev-host dependencies, bundled plugin dependencies, and host-provided shared dependencies. Check semver and peer ranges, paired packages, runtime requirements, and documented behavior changes. Green static CI is not proof of dynamic plugin compatibility. If checking mergeability locally, pin base and PR heads in a temporary repository and use `git merge-tree --write-tree` without touching the checkout.
+5. Report every PR with its advisory evidence (for security triage) or a compatibility verdict and specific smoke check (for compatibility review). Cite primary sources and distinguish observed CI, static analysis, and runtime checks actually run.
+
+## Example: Backstage and RHDH
+
+In `migtools/mta-rhdh-plugin`, all 11 reviewed PRs (#49–#59) matched advisories and were labeled. The local Backstage 1.55.0 host and RHDH 2.1.0 (Backstage 1.54.9) were separate targets. Hold #52: it moved only the dev host's direct `react-router` to v7, leaving `react-router-dom` and its router copy on v6 and violating Backstage v6 peer requirements. RHDH shared the v6 router pair and was not patched by the MTA lockfile. The other ten lockfile-only updates showed no compatibility blocker; targeted checks covered sanitized documentation, proxy forwarding, MCP, and multipart uploads. All PRs merged individually in a temporary repository and had green static CI; no RHDH dynamic-plugin runtime test was performed.
