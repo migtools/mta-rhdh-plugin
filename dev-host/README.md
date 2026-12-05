@@ -13,9 +13,9 @@ dev-host/
   app-config.local.yaml  Optional, gitignored personal overrides; added by `yarn start` when present
   data/
     catalog/           Static catalog files: Backstage samples, MTA personas, templates
-    seeds/             Hub application request bodies used by the seed scenarios
-    assignments.json   Hub application name -> assigned developer user ref
-  start/               `yarn start` scenario selector and catalog generation
+    samples/           Sample manifest (applications.yaml) and catalog intent (catalog.yaml)
+    assignments.json   Hub application name -> assigned developer user ref (`live` only)
+  start/               `yarn start` scenario selector, catalog generation, and `yarn samples`
   .generated/          Gitignored: scenario catalog output and last selected scenario
 ```
 
@@ -32,22 +32,118 @@ scenario, writes `.generated/catalog.yaml`, and runs `backstage-cli repo start`
 with `app-config.yaml` (plus `app-config.local.yaml` if it exists). The catalog
 database is in memory, so every start reloads exactly the selected scenario.
 
-| Scenario           | Hub access                                                          | Catalog MTA Components                                                          |
-| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `live`             | Read-only                                                           | One connected `mta-application-<id>` per Hub application                        |
-| `live-seeded`      | **Writes**: creates missing `data/seeds` applications (no analysis) | Same as `live`, after provisioning                                              |
-| `live-unconnected` | Read-only                                                           | `live` plus Backstage-only seed Components without `konveyor.io/application-id` |
-| `offline`          | None                                                                | Seed Components without Hub IDs only                                            |
+| Scenario  | Hub access | Catalog MTA Components                                                                 |
+| --------- | ---------- | -------------------------------------------------------------------------------------- |
+| `samples` | Read-only  | The development samples in their recorded Hub/catalog stages (run `yarn samples push`) |
+| `live`    | Read-only  | One connected `mta-application-<id>` per Hub application                               |
+| `offline` | None       | The catalog-defined samples (`startup-link`, `catalog-*` paths) without Hub IDs only   |
 
-`live-seeded` matches seeds to Hub applications by name and refuses to adopt a
-same-name application whose repository differs. Without a TTY (CI, Playwright),
-the `--scenario` flag or the last saved choice is used; the default is `live`.
+No scenario writes to Hub. Without a TTY (CI, Playwright), the `--scenario`
+flag or the last saved choice is used; the default is `samples`.
 
 `yarn start:frontend` starts only the app and skips scenario preparation.
 `yarn start:backend` and `yarn start:tmux` prompt like `yarn start`.
 
 No browser tab opens on start. To open one again, set `BROWSER` in your shell or
 `.env`: an empty value uses the system default browser, or give a browser name.
+
+## Sample data
+
+`data/samples/applications.yaml` lists the sample applications, which of them
+to preload into Hub, and the Hub state each must reach. `data/samples/catalog.yaml`
+gives each one a catalog `path`:
+
+| `path`             | Initial stage                                         | Completing action               |
+| ------------------ | ----------------------------------------------------- | ------------------------------- |
+| `startup-import`   | Component built from the Hub record, connected        | —                               |
+| `startup-link`     | Component defined in catalog.yaml, connected          | —                               |
+| `hub-import`       | In Hub only                                           | `import`                        |
+| `catalog-link`     | Catalog-defined, unconnected; same app exists in Hub  | `link` to a same-repository app |
+| `catalog-register` | Catalog-defined, unconnected; not in Hub (no preload) | `register` adds it to Hub       |
+
+```sh
+yarn samples push                      # WRITES to Hub: profiles, archetype, preloaded apps; waits for expected states
+yarn start --scenario samples
+yarn samples status                    # Hub state, connection, and available actions per sample
+yarn samples import petclinic-legacy
+yarn samples link daytrader7 [--hub-id N]
+yarn samples register seam-booking     # WRITES to Hub; discovery starts automatically
+yarn samples reset --yes               # restore initial stages; deletes apps added by register
+yarn samples reset --hub --yes         # also deletes the apps push created
+```
+
+`push` reuses same-name applications with the same repository and refuses
+same-name applications with a different one. Point `MTA_HUB_BASE_URL` only at a
+development Hub before running `push`, `register`, or `reset`. Actions are recorded
+per Hub origin in `.generated/samples-state.json`; while the `samples` scenario is
+active they also rewrite `.generated/catalog.yaml`, which the catalog reprocesses
+every 5 s. Add `--json` for machine-readable output.
+
+The home page's development-only **Sample data** panel runs the same commands
+through the `dev-samples` backend plugin (`backend/src/samples/`). Its actions
+are enabled only in the `samples` scenario.
+
+### Starting with a running Hub
+
+Set `MTA_HUB_BASE_URL` in `.env` to the Hub's UI origin first (see
+[Starting](#starting)). `.env.example` names the shared development Hub; replace it
+if you use another one.
+
+```mermaid
+flowchart TD
+  A[.env has MTA_HUB_BASE_URL] --> B{Samples already in this Hub?}
+  B -- "No (empty Hub)" --> C["yarn samples push<br/>writes to Hub, about 15 min"]
+  C --> D["yarn start --scenario samples"]
+  B -- Yes --> D
+  B -- "No, start first" --> E["yarn start --scenario samples<br/>warns: not found in Hub"]
+  E --> F["Sample data panel: Push samples to Hub"]
+  F --> G["Push rewrites the catalog file;<br/>the catalog picks it up within about 5 s"]
+  D --> H["Panel: Import / Link… / Add to Hub / Restore"]
+  G --> H
+```
+
+#### Empty Hub
+
+1. `yarn samples push` is the only step that fills the Hub. It:
+   - checks that the Hub has the targets named in `applications.yaml`
+     (Containerization, Linux, Quarkus) and the Language/Java tag, and fails
+     before creating anything if one is missing;
+   - creates the analysis profiles, the archetype, and the preloaded apps;
+   - waits until each app reaches its `expect` state. Hub starts discovery when it
+     creates an app; `push` submits the analysis for the `analyzed` samples. Expect
+     about 15 minutes.
+2. `yarn start --scenario samples` reads the Hub and the saved sample state,
+   writes the catalog, and starts Backstage. It never writes to the Hub.
+
+You can also start first and push later. Before the push, startup warns for
+each preloaded sample (`Hub application "coolstore" not found in Hub; run yarn
+samples push`) and the catalog holds only the catalog-defined Components,
+unconnected. "Push samples to Hub" in the panel then pushes and rewrites the
+catalog, and the connections appear within seconds.
+
+#### Hub with the samples already loaded
+
+- Skip the push: run `yarn start --scenario samples`. Plain `yarn start` also
+  works: `samples` is the default when no choice is saved, otherwise the last
+  choice is used, and a terminal gets a prompt.
+- Re-running `push` is safe and fast. It reuses matching apps (logs `exists`) and
+  creates no new tasks. Run it again when startup warns `Hub state is running,
+expected analyzed` (for example after an interrupted push; it continues without
+  resubmitting finished tasks) or after adding samples to `applications.yaml`.
+- A same-name app with a different repository is never adopted; `push` refuses
+  it and the panel shows the problem on that row.
+- Import, link, and register survive restarts. Pointing `.env` at a different Hub
+  uses that Hub's own saved state, so Hub IDs never carry over.
+- `yarn samples reset --hub --yes` deletes only apps that `push` created; samples
+  that already existed in the Hub are left alone.
+
+#### In both cases
+
+- An unreachable Hub stops `samples` startup, as it does `live`. `offline`
+  needs no Hub.
+- Panel actions are disabled outside the `samples` scenario.
+- The first panel load can take a few seconds while `/status` runs the CLI,
+  which reads tasks from the Hub.
 
 ## Registration template
 

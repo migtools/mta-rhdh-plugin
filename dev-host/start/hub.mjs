@@ -1,4 +1,4 @@
-// Minimal Konveyor Hub access for development startup scenarios.
+// Minimal Konveyor Hub access for development startup scenarios and samples.
 // Requests go through the Konveyor UI origin's /hub proxy, like mta-backend.
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -43,52 +43,92 @@ async function hubRequest(origin, path, init = {}) {
     );
   }
   if (!response.ok) {
-    throw new Error(
-      `Hub request ${init.method ?? 'GET'} ${url} failed (${
-        response.status
-      }): ${await response.text()}`,
+    throw Object.assign(
+      new Error(
+        `Hub request ${init.method ?? 'GET'} ${url} failed (${
+          response.status
+        }): ${await response.text()}`,
+      ),
+      { status: response.status },
     );
   }
   return response;
 }
 
-export async function listApplications(origin) {
-  const applications = [];
+const jsonBody = (method, body) => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+export async function getJson(origin, path) {
+  return (await hubRequest(origin, path)).json();
+}
+
+export async function postJson(origin, path, body) {
+  return (await hubRequest(origin, path, jsonBody('POST', body))).json();
+}
+
+/** PUT whose response body (often 204 No Content) is ignored. */
+export async function putJson(origin, path, body) {
+  await (await hubRequest(origin, path, jsonBody('PUT', body))).text();
+}
+
+export async function deleteResource(origin, path) {
+  await (await hubRequest(origin, path, { method: 'DELETE' })).text();
+}
+
+/** Every item of a paginated Hub collection, following X-Total. */
+export async function listAll(origin, path) {
+  const separator = path.includes('?') ? '&' : '?';
+  const items = [];
   for (let page = 0; page < MAX_PAGES; page++) {
     const response = await hubRequest(
       origin,
-      `/applications?offset=${page * PAGE_SIZE}&limit=${PAGE_SIZE}`,
+      `${path}${separator}offset=${page * PAGE_SIZE}&limit=${PAGE_SIZE}`,
     );
-    const items = await response.json();
-    if (!Array.isArray(items)) {
-      throw new Error('Hub application inventory must be an array.');
+    const pageItems = await response.json();
+    if (!Array.isArray(pageItems)) {
+      throw new Error(`Hub collection ${path} must be an array.`);
     }
-    applications.push(...items);
+    items.push(...pageItems);
     const total = response.headers.get('X-Total');
     const done =
       total !== null
-        ? applications.length >= Number(total)
-        : items.length < PAGE_SIZE;
-    if (done || items.length === 0) {
-      for (const application of applications) assertApplication(application);
-      return applications;
-    }
+        ? items.length >= Number(total)
+        : pageItems.length < PAGE_SIZE;
+    if (done || pageItems.length === 0) return items;
   }
-  throw new Error(`Hub application inventory exceeded ${MAX_PAGES} pages.`);
+  throw new Error(`Hub collection ${path} exceeded ${MAX_PAGES} pages.`);
+}
+
+export async function listApplications(origin) {
+  const applications = await listAll(origin, '/applications');
+  for (const application of applications) assertApplication(application);
+  return applications;
+}
+
+export async function listApplicationTasks(origin, appId) {
+  return listAll(
+    origin,
+    `/tasks?filter=${encodeURIComponent(`application.id:${appId}`)}`,
+  );
+}
+
+/** Creates and submits a task, like KonveyorClient.createAndSubmitTask. */
+export async function submitTask(origin, task) {
+  const created = await postJson(origin, '/tasks', task);
+  await putJson(origin, `/tasks/${created.id}/submit`, { id: created.id });
+  return getJson(origin, `/tasks/${created.id}`);
 }
 
 export async function createApplication(origin, body) {
-  const response = await hubRequest(origin, '/applications', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const created = await response.json();
+  const created = await postJson(origin, '/applications', body);
   assertApplication(created);
   return created;
 }
 
-function assertApplication(application) {
+export function assertApplication(application) {
   if (
     !Number.isSafeInteger(application?.id) ||
     application.id <= 0 ||

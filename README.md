@@ -60,7 +60,7 @@ Live task state and finding counts come from Hub, never seeded status/count anno
 
 - Node.js 22 or 24; Yarn 4 (the repository pins Yarn 4.13.0).
 - A running Konveyor UI endpoint whose `/hub` route is reachable from the development host.
-- Existing Hub applications, or the `live-seeded` scenario to create the sample applications from `dev-host/data/seeds/`.
+- Existing Hub applications, or `yarn samples push` to create the development samples from `dev-host/data/samples/` (see [dev-host/README.md](dev-host/README.md#sample-data)).
 - For analysis, matching archetypes with effective analysis profiles and a runnable analyzer addon.
 
 ```sh
@@ -75,12 +75,11 @@ Do **not** include `/hub` in `MTA_HUB_BASE_URL`; the client adds it. No port-for
 
 `yarn start` asks which data scenario to prepare (Enter keeps the last choice), writes the gitignored `dev-host/.generated/catalog.yaml`, then launches the frontend on `http://localhost:3000` and backend on `http://localhost:7007`. Skip the prompt with `yarn start --scenario <id>`.
 
-| Scenario           | Hub access                                      | MTA Components in the catalog                |
-| ------------------ | ----------------------------------------------- | -------------------------------------------- |
-| `live`             | Read-only                                       | One connected Component per Hub application  |
-| `live-seeded`      | Creates missing seed applications (no analysis) | Same as `live`, after provisioning           |
-| `live-unconnected` | Read-only                                       | `live` plus seed Components without a Hub ID |
-| `offline`          | None                                            | Seed Components without a Hub ID only        |
+| Scenario  | Hub access | MTA Components in the catalog                                  |
+| --------- | ---------- | -------------------------------------------------------------- |
+| `samples` | Read-only  | The development samples in their Hub/catalog connection stages |
+| `live`    | Read-only  | One connected Component per Hub application                    |
+| `offline` | None       | The catalog-defined development samples without a Hub ID only  |
 
 Connected entity names are stable `mta-application-<Hub ID>` values, with the real application name as the title. Edit `dev-host/data/assignments.json` (keyed by application name) to assign applications to catalog users; the supplied validation applications belong to Chen. Other applications belong to the architect portfolio without a developer assignment.
 
@@ -113,7 +112,7 @@ Source file copyright and license notice header comments (`/* Copyright ... */`)
 
 The backend build also builds the bundled frontend. See [Phase 2 user stories](docs/phase-2-user-stories.md) for exercised interactions and future user-versus-system authentication requirements.
 
-For the original prototype requirements, parity gaps, and six recorded walkthroughs, see [RHDH story comparison](docs/rhdh-story-comparison.md). Reusable Hub application request bodies are in [`dev-host/data/seeds/`](dev-host/data/seeds/); only the `live-seeded` scenario provisions them, and nothing analyzes them automatically.
+For the original prototype requirements, parity gaps, and six recorded walkthroughs, see [RHDH story comparison](docs/rhdh-story-comparison.md). The development samples live in [`dev-host/data/samples/`](dev-host/data/samples/); `yarn samples push` provisions them in Hub and runs their discovery and analysis, and the home page's **Sample data** panel imports, links, registers, and resets them.
 
 ## UI Design System
 

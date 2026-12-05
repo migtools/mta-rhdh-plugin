@@ -78,4 +78,7 @@ backend.add(
   import('@internal/backstage-plugin-scaffolder-backend-module-mta-actions'),
 );
 backend.add(import('@internal/backstage-plugin-mta-mock-hub-backend'));
+
+// Development only: runs `yarn samples` for the Sample data home panel.
+backend.add(import('./samples/plugin'));
 backend.start();

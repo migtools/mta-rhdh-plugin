@@ -1,6 +1,7 @@
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
 import { HomePageWidgetBlueprint } from '@backstage/plugin-home-react/alpha';
 import { MarkdownContent } from '@backstage/core-components';
+import { SampleDataPanel } from './SampleDataPanel';
 
 const content = `
 ## Welcome to Backstage! 👋
@@ -46,7 +47,20 @@ const gettingStartedWidget = HomePageWidgetBlueprint.make({
   },
 });
 
+// Development only: runs `yarn samples` through the dev-samples backend plugin.
+const sampleDataWidget = HomePageWidgetBlueprint.make({
+  name: 'sample-data',
+  params: {
+    name: 'SampleDataPanel',
+    title: 'Sample data',
+    description: 'Development samples across Hub and catalog connection stages',
+    components: async () => ({
+      Content: () => <SampleDataPanel />,
+    }),
+  },
+});
+
 export const homeModule = createFrontendModule({
   pluginId: 'home',
-  extensions: [gettingStartedWidget],
+  extensions: [gettingStartedWidget, sampleDataWidget],
 });

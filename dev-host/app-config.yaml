@@ -65,6 +65,11 @@ app:
             #   width: 12
             #   height: 2
             #   deletable: false
+            - component: SampleDataPanel
+              column: 0
+              row: 0
+              width: 12
+              height: 14
             - component: MtaHomeSection
               column: 0
               row: 1
@@ -219,6 +224,10 @@ catalog:
     pullRequestBranchName: backstage-integration
   rules:
     - allow: [Component, System, API, Resource, Location]
+  # Sample actions (yarn samples, the Sample data home panel) rewrite
+  # .generated/catalog.yaml; reprocess often so the in-memory catalog notices
+  # within seconds instead of the default 100-150 s.
+  processingInterval: { seconds: 5 }
 
   # File locations are relative to the backend process working directory, dev-host/backend.
   locations:
