@@ -67,7 +67,7 @@ This repository was created to run the **mainline version of Backstage** with th
 
 - **This repository never deploys Backstage.** The deliverables are the packages in `plugins/`. `dev-host/` (app, backend, config, data, start scripts) only wraps them so they look and behave as in a real installation.
 - There is exactly one host config: `dev-host/app-config.yaml` (plus optional gitignored `dev-host/app-config.local.yaml`). Do not add `app-config.production.yaml`, Dockerfiles, external databases, or "production vs dev" branches to the host. Production concerns (auth, RBAC, packaging) belong in the plugins and the RHDH export phases of the implementation plan.
-- `yarn start` runs `dev-host/start/index.mjs`: a scenario selector (`samples`, `live`, `offline`) that writes `dev-host/.generated/catalog.yaml` before `backstage-cli repo start`. Non-interactive runs use `yarn start --scenario <id>` (or the last saved choice). Add scenarios in `dev-host/start/scenarios.mjs`. Scenarios are read-only; `yarn samples push|register|reset` (and the home "Sample data" panel) write to the Hub, so never run them without the user's intent.
+- `yarn start` runs `dev-host/start/index.mjs`: a scenario selector (`samples`, `live`, `offline`) that writes `dev-host/.generated/catalog.yaml` before `backstage-cli repo start`. Non-interactive runs use `yarn start --scenario <id>` (or the last saved choice). Add scenarios in `dev-host/start/scenarios.mjs`. Scenarios are read-only; `yarn samples push|register|reset` (and the dev host's `/sample-data` page) write to the Hub, so never run them without the user's intent.
 - `yarn new` does not auto-wire plugins (it expects `packages/app` and `packages/backend`). Register new plugins manually in `dev-host/app` and `dev-host/backend`; see `dev-host/README.md`.
 
 ---
@@ -89,7 +89,7 @@ This repository was created to run the **mainline version of Backstage** with th
 ### Frontend Architecture: New Frontend System
 
 - **Entry point:** `dev-host/app/src/App.tsx`.
-- Defined using `createApp({ features: [catalogPlugin, scaffolderPlugin, mtaPlugin, navModule, homeModule, settingsModule, authDevUsersModule] })`.
+- Defined using `createApp({ features: [catalogPlugin, scaffolderPlugin, mtaPlugin, navModule, homeModule, settingsModule, authDevUsersModule, devSamplesPlugin] })`. `devSamplesPlugin` (`dev-host/app/src/modules/samples/`) is the development-only `/sample-data` page.
 - **`plugins/mta/src/alpha.tsx`** exports the frontend plugin with extensions:
   - `mtaApiExtension`: `ApiBlueprint.make` providing `MtaApiClient` (calls `mta-backend` via `DiscoveryApi`).
   - `mtaEntityContent`: `EntityContentBlueprint.makeWithOverrides` mounting `/migration` on `Component` entities.

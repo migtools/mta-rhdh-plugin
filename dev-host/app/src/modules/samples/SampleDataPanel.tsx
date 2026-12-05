@@ -384,12 +384,12 @@ export function SampleDataPanel() {
     <Flex direction="column" gap="3" className={styles.panel}>
       <div className={styles.header}>
         <div className={styles.hub}>
-          {status?.hubOrigin ? (
-            <Text as="span">Hub: {status.hubOrigin}</Text>
-          ) : (
+          {!status && <Text as="span">Loading Hub status…</Text>}
+          {status?.hubOrigin && <Text as="span">Hub: {status.hubOrigin}</Text>}
+          {status && !status.hubOrigin && (
             <>
               <Text as="span">Hub not configured</Text>
-              {status?.hubError && (
+              {status.hubError && (
                 <Text as="span" variant="body-small" color="secondary">
                   {status.hubError}
                 </Text>

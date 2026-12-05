@@ -112,7 +112,7 @@ Source file copyright and license notice header comments (`/* Copyright ... */`)
 
 The backend build also builds the bundled frontend. See [Phase 2 user stories](docs/phase-2-user-stories.md) for exercised interactions and future user-versus-system authentication requirements.
 
-For the original prototype requirements, parity gaps, and six recorded walkthroughs, see [RHDH story comparison](docs/rhdh-story-comparison.md). The development samples live in [`dev-host/data/samples/`](dev-host/data/samples/); `yarn samples push` provisions them in Hub and runs their discovery and analysis, and the home page's **Sample data** panel imports, links, registers, and resets them.
+For the original prototype requirements, parity gaps, and six recorded walkthroughs, see [RHDH story comparison](docs/rhdh-story-comparison.md). The development samples live in [`dev-host/data/samples/`](dev-host/data/samples/); `yarn samples push` provisions them in Hub and runs their discovery and analysis, and the dev host's **Sample data** page (`/sample-data`) imports, links, registers, and resets them.
 
 ## UI Design System
 

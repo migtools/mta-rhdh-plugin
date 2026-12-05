@@ -6,7 +6,7 @@ import { createRouter } from './router';
 
 /**
  * Development only: exposes `yarn samples` (dev-host/start/samples.mjs) at
- * /api/dev-samples for the Sample data home panel.
+ * /api/dev-samples for the dev host's Sample data page (/sample-data).
  */
 export default createBackendPlugin({
   pluginId: 'dev-samples',

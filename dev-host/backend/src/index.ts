@@ -79,6 +79,6 @@ backend.add(
 );
 backend.add(import('@internal/backstage-plugin-mta-mock-hub-backend'));
 
-// Development only: runs `yarn samples` for the Sample data home panel.
+// Development only: runs `yarn samples` for the dev host's Sample data page.
 backend.add(import('./samples/plugin'));
 backend.start();

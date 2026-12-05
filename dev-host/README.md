@@ -7,7 +7,7 @@ database; do not add them here. The product is the plugin packages.
 
 ```text
 dev-host/
-  app/                 Frontend host (workspace "app"): navigation, home, dev-user sign-in
+  app/                 Frontend host (workspace "app"): navigation, home, dev-user sign-in, Sample data page
   backend/             Backend host (workspace "backend"): plugin/module registrations
   app-config.yaml      The single host config (in-memory SQLite, dev-user auth, catalog locations)
   app-config.local.yaml  Optional, gitignored personal overrides; added by `yarn start` when present
@@ -79,9 +79,10 @@ per Hub origin in `.generated/samples-state.json`; while the `samples` scenario 
 active they also rewrite `.generated/catalog.yaml`, which the catalog reprocesses
 every 5 s. Add `--json` for machine-readable output.
 
-The home page's development-only **Sample data** panel runs the same commands
-through the `dev-samples` backend plugin (`backend/src/samples/`). Its actions
-are enabled only in the `samples` scenario.
+The development-only **Sample data** page (`/sample-data`, in the sidebar) runs
+the same commands through the `dev-samples` backend plugin (`backend/src/samples/`).
+Its frontend lives in `app/src/modules/samples/`. Its actions are enabled only in
+the `samples` scenario.
 
 ### Starting with a running Hub
 
@@ -96,9 +97,9 @@ flowchart TD
   C --> D["yarn start --scenario samples"]
   B -- Yes --> D
   B -- "No, start first" --> E["yarn start --scenario samples<br/>warns: not found in Hub"]
-  E --> F["Sample data panel: Push samples to Hub"]
+  E --> F["Sample data page: Push samples to Hub"]
   F --> G["Push rewrites the catalog file;<br/>the catalog picks it up within about 5 s"]
-  D --> H["Panel: Import / Link… / Add to Hub / Restore"]
+  D --> H["Sample data page: Import / Link… / Add to Hub / Restore"]
   G --> H
 ```
 
@@ -118,7 +119,7 @@ flowchart TD
 You can also start first and push later. Before the push, startup warns for
 each preloaded sample (`Hub application "coolstore" not found in Hub; run yarn
 samples push`) and the catalog holds only the catalog-defined Components,
-unconnected. "Push samples to Hub" in the panel then pushes and rewrites the
+unconnected. "Push samples to Hub" on the Sample data page then pushes and rewrites the
 catalog, and the connections appear within seconds.
 
 #### Hub with the samples already loaded
@@ -131,7 +132,7 @@ catalog, and the connections appear within seconds.
 expected analyzed` (for example after an interrupted push; it continues without
   resubmitting finished tasks) or after adding samples to `applications.yaml`.
 - A same-name app with a different repository is never adopted; `push` refuses
-  it and the panel shows the problem on that row.
+  it and the Sample data page shows the problem on that row.
 - Import, link, and register survive restarts. Pointing `.env` at a different Hub
   uses that Hub's own saved state, so Hub IDs never carry over.
 - `yarn samples reset --hub --yes` deletes only apps that `push` created; samples
@@ -141,8 +142,8 @@ expected analyzed` (for example after an interrupted push; it continues without
 
 - An unreachable Hub stops `samples` startup, as it does `live`. `offline`
   needs no Hub.
-- Panel actions are disabled outside the `samples` scenario.
-- The first panel load can take a few seconds while `/status` runs the CLI,
+- Sample data page actions are disabled outside the `samples` scenario.
+- The first page load can take a few seconds while `/status` runs the CLI,
   which reads tasks from the Hub.
 
 ## Registration template

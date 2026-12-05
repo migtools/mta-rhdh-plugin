@@ -63,13 +63,10 @@ function AppSidebar({ navItems }: NavContentComponentProps) {
       <SidebarDivider />
       <NotificationsSidebarItem />
       <SidebarDivider />
-      <SidebarGroup
-        label="Settings"
-        icon={<UserSettingsSignInAvatar />}
-        to="/settings"
-      >
+      <SidebarGroup label="Settings" icon={<UserSettingsSignInAvatar />}>
         {nav.take('page:app-visualizer')}
         {nav.take('page:user-settings')}
+        {nav.take('page:dev-samples/sample-data')}
       </SidebarGroup>
       <SidebarDivider />
       <SidebarItem icon={ExitToAppIcon} text="Log out" onClick={handleLogout} />

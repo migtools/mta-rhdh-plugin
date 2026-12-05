@@ -7,7 +7,7 @@
 #   analyzed    discovery succeeded, then an analysis with `analysisProfile` succeeded
 #   failed      the latest discovery or analysis task failed
 # `preload: false` applications are only added to Hub from Backstage
-# (`yarn samples register <key>` or the "Sample data" home panel).
+# (`yarn samples register <key>` or the dev host's "Sample data" page).
 # catalog.yaml says how each application appears in the Backstage catalog.
 #
 # `hub` is POSTed verbatim to /hub/applications. Use a named branch, never a

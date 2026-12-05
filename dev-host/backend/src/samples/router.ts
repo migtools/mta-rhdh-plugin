@@ -20,7 +20,7 @@ const errorBody = (message = 'yarn samples failed without a message.') => ({
 });
 
 /**
- * HTTP adapter for `yarn samples`, used by the Sample data home panel. One
+ * HTTP adapter for `yarn samples`, used by the Sample data page. One
  * job slot serializes the mutating commands; status is read-only and runs
  * while a job is active.
  */
