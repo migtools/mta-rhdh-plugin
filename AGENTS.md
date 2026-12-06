@@ -102,7 +102,7 @@ This repository was created to run the **mainline version of Backstage** with th
 
 - Plugin UI uses `@backstage/ui` components and the shared primitives in `plugins/mta/src/components/shared/MtaUi.tsx`.
 - Styling lives in a CSS module next to the component and uses BUI tokens.
-- `plugins/mta` neither imports nor declares Material-UI v4 or `@backstage/core-components`; do not add them back. They remain only in the dev host modules and `plugins/auth-dev-users-frontend`, and are not used for new UI.
+- `plugins/mta` neither imports nor declares Material-UI v4 or `@backstage/core-components`; do not add them back. The dev host app imports no Material-UI: it uses `@backstage/core-components` only for the sidebar shell (BUI has no sidebar) and the home page's markdown widget, and Remix icons. `plugins/auth-dev-users-frontend` still uses `@backstage/core-components` page layout. Neither is used for new UI.
 - User-visible copy uses sentence case and the term "Hub".
 
 ---
