@@ -18,6 +18,7 @@ import {
 import { identityApiRef, useApi } from '@backstage/core-plugin-api';
 import { RiLogoutBoxRLine, RiMenuLine, RiSearchLine } from '@remixicon/react';
 import { SidebarLogo } from './SidebarLogo';
+import { SidebarPersona } from './SidebarPersona';
 import { SidebarSearchModal } from '@backstage/plugin-search';
 import { UserSettingsSignInAvatar } from '@backstage/plugin-user-settings';
 import { NotificationsSidebarItem } from '@backstage/plugin-notifications';
@@ -64,13 +65,14 @@ function AppSidebar({ navItems }: NavContentComponentProps) {
         <SidebarScrollWrapper>
           {nav.rest({ sortBy: 'title' })}
         </SidebarScrollWrapper>
+        {nav.take('page:app-visualizer')}
       </SidebarGroup>
       <SidebarSpace />
       <SidebarDivider />
       <NotificationsSidebarItem />
       <SidebarDivider />
+      <SidebarPersona />
       <SidebarGroup label="Settings" icon={<UserSettingsSignInAvatar />}>
-        {nav.take('page:app-visualizer')}
         {nav.take('page:user-settings')}
         {nav.take('page:dev-samples/sample-data')}
       </SidebarGroup>

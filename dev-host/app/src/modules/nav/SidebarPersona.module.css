@@ -1,0 +1,41 @@
+/*
+ * Persona chip in the always-dark sidebar. The chip uses the same tone pairs as
+ * the MTA StatusTag (architect: announcement; others: neutral), and the left
+ * inset lines up with the sidebar item icons (24px).
+ */
+.root {
+  display: flex;
+  align-items: center;
+  gap: var(--bui-space-2);
+  padding: var(--bui-space-2) var(--bui-space-6);
+}
+
+.rootClosed {
+  display: flex;
+  justify-content: center;
+  align-self: stretch;
+}
+
+.caption {
+  font-size: var(--bui-font-size-2);
+  color: rgb(255 255 255 / 70%);
+}
+
+.chip {
+  padding: 2px var(--bui-space-2);
+  border-radius: var(--bui-radius-2);
+  font-size: var(--bui-font-size-2);
+  font-weight: var(--bui-font-weight-bold);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.architect {
+  color: var(--bui-announcement-fg-subdued);
+  background: var(--bui-announcement-bg-subdued);
+}
+
+.neutral {
+  color: var(--bui-fg-primary);
+  background: var(--bui-bg-neutral-2);
+}

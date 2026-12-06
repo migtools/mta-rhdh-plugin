@@ -93,8 +93,31 @@ export interface SessionResponse {
   };
 }
 
+/**
+ * Remembers the selected dev user for this browser tab, so a reload or an HMR
+ * full refresh signs the same user in again. `signOut` clears sessionStorage,
+ * which forgets it.
+ */
+const REMEMBERED_USER_KEY = 'devUsers.userEntityRef';
+
+export function rememberedUserEntityRef(): string | undefined {
+  try {
+    return sessionStorage.getItem(REMEMBERED_USER_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function forgetRememberedUser(): void {
+  try {
+    sessionStorage.removeItem(REMEMBERED_USER_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 export const signInDevUser = async (
-  user: DevUser,
+  user: Pick<DevUser, 'userEntityRef'>,
   discoveryApi: DiscoveryApi,
 ) => {
   let session: SessionResponse | undefined = undefined;
@@ -116,10 +139,11 @@ export const signInDevUser = async (
 
   if (!session) throw new Error('Sign-in failed: No session received');
 
-  const identity = new DevUserIdentity(
-    session,
-    discoveryApi,
-    user.userEntityRef,
-  );
-  return identity;
+  try {
+    sessionStorage.setItem(REMEMBERED_USER_KEY, user.userEntityRef);
+  } catch {
+    /* storage unavailable: the user picks again after a reload */
+  }
+
+  return new DevUserIdentity(session, discoveryApi, user.userEntityRef);
 };
