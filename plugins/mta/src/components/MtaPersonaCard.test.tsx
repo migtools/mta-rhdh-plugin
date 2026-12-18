@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react';
+import { configApiRef } from '@backstage/core-plugin-api';
+import { mockApis, TestApiProvider } from '@backstage/frontend-test-utils';
 import { themes, UnifiedThemeProvider } from '@backstage/theme';
 import { usePersonaRole } from '../hooks/usePersonaRole';
 import { MtaPersonaCard } from './MtaPersonaCard';
@@ -76,5 +78,34 @@ describe('MtaPersonaCard', () => {
 
     expect(screen.getByText('Loading...')).toBeInTheDocument();
     expect(screen.queryByText('Unassigned')).not.toBeInTheDocument();
+  });
+
+  it('displays configured persona group names from app-config', () => {
+    mockUsePersonaRole.mockReturnValue({ role: 'architect', loading: false });
+    render(
+      <TestApiProvider
+        apis={[
+          [
+            configApiRef,
+            mockApis.config({
+              data: {
+                mta: {
+                  groups: {
+                    architect: 'group:platform/architects',
+                    developer: 'app-devs',
+                  },
+                },
+              },
+            }),
+          ],
+        ]}
+      >
+        <UnifiedThemeProvider theme={themes.light}>
+          <MtaPersonaCard />
+        </UnifiedThemeProvider>
+      </TestApiProvider>,
+    );
+
+    expect(screen.getByText('group:platform/architects')).toBeInTheDocument();
   });
 });

@@ -141,6 +141,8 @@ yarn start            # or: yarn start --scenario offline   (no Hub needed)
 
 A Husky pre-commit hook runs lint-staged (ESLint `--fix`, Prettier, cspell) on staged files. Never bypass it with `--no-verify`; fix the reported problem, or add a genuine project term to `cspell.json`.
 
+Always include `--signoff` (`-s`) on every commit you create so each commit carries a `Signed-off-by` trailer.
+
 Each package's `knip-report.md` is committed. After changing dependencies or exports, run `yarn build:knip-reports` and commit the regenerated reports; `yarn check` and CI fail on stale reports.
 
 ---

@@ -1,13 +1,17 @@
 /**
  * The MTA configuration contract.
  *
- * Deployment values (the Dev Spaces dashboard URL and the support contact)
- * come from app-config under `mta`, so a deployment changes them without a
- * rebuild. Plain TypeScript on purpose: no React and no CSS, so the reader can
- * be unit tested.
+ * Deployment values (the Dev Spaces dashboard URL, the support contact, and
+ * persona group entity refs) come from app-config under `mta`, so a deployment
+ * changes them without a rebuild. Plain TypeScript on purpose: no React and no
+ * CSS, so the reader can be unit tested.
  */
 
 import { safeWebHref } from '../repository';
+import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
+
+export const DEFAULT_ARCHITECT_GROUP = 'group:default/mta-architects';
+export const DEFAULT_DEVELOPER_GROUP = 'group:default/mta-developers';
 
 /** Values the plugin reads from the `mta` section of app-config. */
 export interface MtaConfig {
@@ -17,6 +21,10 @@ export interface MtaConfig {
   supportName?: string;
   /** Support contact email shown on a failure. Undefined when not set. */
   supportEmail?: string;
+  /** Catalog group entity ref for the architect persona. Undefined when not set. */
+  architectGroup?: string;
+  /** Catalog group entity ref for the developer persona. Undefined when not set. */
+  developerGroup?: string;
 }
 
 /**
@@ -59,6 +67,29 @@ function safeEmail(email: string | undefined): string | undefined {
 }
 
 /**
+ * A persona group must resolve to a catalog Group entity ref (full ref or
+ * shorthand without whitespace). Wrong kinds or malformed refs count as not
+ * configured.
+ */
+function safeGroupEntityRef(value: string | undefined): string | undefined {
+  if (!value || /\s/.test(value)) return undefined;
+  try {
+    const parsed = parseEntityRef(value, {
+      defaultKind: 'group',
+      defaultNamespace: 'default',
+    });
+    if (parsed.kind.toLowerCase() !== 'group') return undefined;
+    return stringifyEntityRef({
+      kind: 'group',
+      namespace: parsed.namespace.toLowerCase(),
+      name: parsed.name.toLowerCase(),
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Resolve the app-config values. There are deliberately no defaults: a
  * deployment that sets nothing shows no external links and no support contact.
  */
@@ -73,6 +104,14 @@ export function readMtaConfig(reader: MtaConfigReader | undefined): MtaConfig {
   if (supportName) config.supportName = supportName;
   const supportEmail = safeEmail(readString(reader, 'support.email'));
   if (supportEmail) config.supportEmail = supportEmail;
+  const architectGroup = safeGroupEntityRef(
+    readString(reader, 'groups.architect'),
+  );
+  if (architectGroup) config.architectGroup = architectGroup;
+  const developerGroup = safeGroupEntityRef(
+    readString(reader, 'groups.developer'),
+  );
+  if (developerGroup) config.developerGroup = developerGroup;
 
   return config;
 }

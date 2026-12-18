@@ -272,3 +272,6 @@ mcpActions:
 
 mta:
   baseUrl: ${MTA_HUB_BASE_URL}
+  groups:
+    architect: group:default/mta-architects
+    developer: group:default/mta-developers

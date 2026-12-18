@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { identityApiRef, useApi } from '@backstage/core-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { usePersonaRole } from './usePersonaRole';
+import { DEFAULT_ARCHITECT_GROUP } from '../config/mtaConfig';
+import { useMtaConfig } from '../config/useMtaConfig';
 import { loadKonveyorIssues, useMtaApi } from './useKonveyorData';
 import { deriveKonveyorPhase } from './migrationState';
 import type { MigrationStatus } from '../types';
@@ -21,6 +23,8 @@ const MTA_ASSIGNED_DEVELOPER = 'mta.konveyor.io/assigned-developer';
 
 export function useMtaHomeData(explicitPersona?: 'architect' | 'developer') {
   const { role: persona, loading: personaLoading } = usePersonaRole();
+  const config = useMtaConfig();
+  const architectGroup = config.architectGroup ?? DEFAULT_ARCHITECT_GROUP;
   const catalogApi = useApi(catalogApiRef);
   const identityApi = useApi(identityApiRef);
   const mtaApi = useMtaApi();
@@ -55,7 +59,7 @@ export function useMtaHomeData(explicitPersona?: 'architect' | 'developer') {
         if (persona === 'architect') {
           filter = {
             kind: 'Component',
-            'relations.ownedBy': 'group:default/mta-architects',
+            'relations.ownedBy': architectGroup,
           };
         } else {
           const identity = await identityApi.getBackstageIdentity();
@@ -144,6 +148,7 @@ export function useMtaHomeData(explicitPersona?: 'architect' | 'developer') {
     persona,
     personaLoading,
     explicitPersona,
+    architectGroup,
     refresh,
   ]);
 
