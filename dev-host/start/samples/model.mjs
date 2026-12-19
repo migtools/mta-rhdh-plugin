@@ -14,10 +14,10 @@ const lastScenarioFile = new URL(
   import.meta.url,
 );
 
-export const sameRepository = (a = {}, b = {}) =>
-  (a.url ?? '') === (b.url ?? '') &&
-  (a.branch ?? '') === (b.branch ?? '') &&
-  (a.path ?? '') === (b.path ?? '');
+export const sameRepository = (a, b) =>
+  (a?.url ?? '') === (b?.url ?? '') &&
+  (a?.branch ?? '') === (b?.branch ?? '') &&
+  (a?.path ?? '') === (b?.path ?? '');
 
 const STARTUP_PATHS = ['startup-import', 'startup-link'];
 const CATALOG_PATHS = ['catalog-link', 'catalog-register'];

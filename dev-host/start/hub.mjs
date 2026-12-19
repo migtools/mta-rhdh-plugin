@@ -115,10 +115,15 @@ export async function listApplicationTasks(origin, appId) {
   );
 }
 
+/** Submits an already-created Hub task. */
+export async function submitCreatedTask(origin, taskId) {
+  await putJson(origin, `/tasks/${taskId}/submit`, { id: taskId });
+}
+
 /** Creates and submits a task, like KonveyorClient.createAndSubmitTask. */
 export async function submitTask(origin, task) {
   const created = await postJson(origin, '/tasks', task);
-  await putJson(origin, `/tasks/${created.id}/submit`, { id: created.id });
+  await submitCreatedTask(origin, created.id);
   return getJson(origin, `/tasks/${created.id}`);
 }
 

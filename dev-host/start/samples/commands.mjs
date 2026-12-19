@@ -8,6 +8,7 @@ import {
   listApplicationTasks,
   listApplications,
   postJson,
+  submitCreatedTask,
   submitTask,
 } from '../hub.mjs';
 import { sampleComponents } from './components.mjs';
@@ -178,6 +179,7 @@ async function converge(origin, sample, hubId, createdAt, profileIds) {
   let runningSince = 0;
   let discoverySubmitted = false;
   let analysisSubmitted = false;
+  const submittedCreatedTasks = new Set();
   for (;;) {
     const tasks = await listApplicationTasks(origin, hubId);
     const summary = classify(tasks);
@@ -190,11 +192,25 @@ async function converge(origin, sample, hubId, createdAt, profileIds) {
     }
 
     if (summary.state === 'running') {
+      const task = tasks.find(candidate => candidate.id === summary.taskId);
+      if (task?.state === 'Created' && !submittedCreatedTasks.has(task.id)) {
+        if (
+          isDiscoveryTask(task) &&
+          createdAt &&
+          Date.now() - createdAt < AUTO_DISCOVERY_GRACE_MS
+        ) {
+          await sleep(POLL_MS);
+          continue;
+        }
+        submittedCreatedTasks.add(task.id);
+        await submitCreatedTask(origin, task.id);
+        log(`  ${sample.key}: submitted existing Created task ${task.id}`);
+        continue;
+      }
       if (summary.taskId !== runningTask) {
         runningTask = summary.taskId;
         runningSince = Date.now();
       }
-      const task = tasks.find(candidate => candidate.id === summary.taskId);
       const limit = isDiscoveryTask(task)
         ? DISCOVERY_TIMEOUT_MS
         : ANALYSIS_TIMEOUT_MS;
@@ -413,7 +429,16 @@ export async function status({ json }) {
 async function connect(key, entry) {
   const origin = hubOrigin().origin;
   const state = await readState(origin);
-  state[key] = { ...state[key], ...entry, connected: true };
+  const previous = state[key];
+  const next = { ...entry, connected: true };
+  if (
+    !next.createdBy &&
+    previous?.hubId === entry.hubId &&
+    previous.createdBy
+  ) {
+    next.createdBy = previous.createdBy;
+  }
+  state[key] = next;
   await writeState(origin, state);
   log(`${key}: connected to Hub application ${entry.hubId}`);
   await regenerateCatalog();
