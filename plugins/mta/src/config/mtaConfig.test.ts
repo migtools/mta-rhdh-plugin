@@ -179,6 +179,9 @@ describe('readMtaConfig', () => {
     for (const value of [
       'user:default/sarah-architect',
       'component:default/app',
+      'group:default/mta-architects/extra',
+      'group:bad_ns/mta-architects',
+      'group:default/-leading-hyphen',
       'group with spaces',
       'a:b:c',
       '   ',

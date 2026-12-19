@@ -8,7 +8,11 @@
  */
 
 import { safeWebHref } from '../repository';
-import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
+import {
+  KubernetesValidatorFunctions,
+  parseEntityRef,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
 
 export const DEFAULT_ARCHITECT_GROUP = 'group:default/mta-architects';
 export const DEFAULT_DEVELOPER_GROUP = 'group:default/mta-developers';
@@ -79,10 +83,18 @@ function safeGroupEntityRef(value: string | undefined): string | undefined {
       defaultNamespace: 'default',
     });
     if (parsed.kind.toLowerCase() !== 'group') return undefined;
+    const namespace = parsed.namespace.toLowerCase();
+    const name = parsed.name.toLowerCase();
+    if (
+      !KubernetesValidatorFunctions.isValidNamespace(namespace) ||
+      !KubernetesValidatorFunctions.isValidObjectName(name)
+    ) {
+      return undefined;
+    }
     return stringifyEntityRef({
       kind: 'group',
-      namespace: parsed.namespace.toLowerCase(),
-      name: parsed.name.toLowerCase(),
+      namespace,
+      name,
     });
   } catch {
     return undefined;
