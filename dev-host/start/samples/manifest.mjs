@@ -163,7 +163,8 @@ export async function loadSamples() {
     names.add(component.name);
     if (
       component.assignedDeveloper !== undefined &&
-      !DEVELOPER.test(component.assignedDeveloper)
+      (typeof component.assignedDeveloper !== 'string' ||
+        !DEVELOPER.test(component.assignedDeveloper))
     ) {
       fail(CATALOG, app, 'assignedDeveloper must be a user:default/<name> ref');
     }

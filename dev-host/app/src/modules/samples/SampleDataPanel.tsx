@@ -234,8 +234,19 @@ export function SampleDataPanel() {
   const polling = jobRunning || (anyPending && !catalogStale);
   useEffect(() => {
     if (!polling) return undefined;
-    const timer = window.setInterval(refresh, POLL_MS);
-    return () => window.clearInterval(timer);
+    let cancelled = false;
+    let timer: number | undefined;
+    const schedule = () => {
+      timer = window.setTimeout(async () => {
+        await refresh();
+        if (!cancelled) schedule();
+      }, POLL_MS);
+    };
+    schedule();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, [polling, refresh]);
 
   const run = useCallback(
