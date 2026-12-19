@@ -1,0 +1,178 @@
+# Development sample applications for Konveyor Hub.
+#
+# `yarn samples push` creates the analysis profiles, the archetype, and every
+# `preload: true` application in the Hub named by MTA_HUB_BASE_URL, then waits
+# until each preloaded application reaches its `expect` state:
+#   discovered  language discovery succeeded (Hub starts it on create)
+#   analyzed    discovery succeeded, then an analysis with `analysisProfile` succeeded
+#   failed      the latest discovery or analysis task failed
+# `preload: false` applications are only added to Hub from Backstage
+# (`yarn samples register <key>` or the dev host's "Sample data" page).
+# catalog.yaml says how each application appears in the Backstage catalog.
+#
+# `hub` is POSTed verbatim to /hub/applications. Use a named branch, never a
+# tag or commit SHA: the analysis addon runs `git pull`, which fails on a
+# detached checkout. Observed commits below record provenance, not pins.
+# Repositories, branches, and paths were checked via the GitHub API on 2026-12-04.
+# The koncur references are konveyor/koncur tests/<name>/test.yaml, which show
+# that a source-only analysis of the same code produces incidents.
+version: 1
+
+analysisProfiles:
+  - name: Dev samples - Cloud readiness
+    description: Source-only Containerization and Linux rules for the development samples.
+    mode: { withDeps: false }
+    scope: { withKnownLibs: false }
+    # Hub target names; `yarn samples push` resolves them to IDs.
+    targets: [Containerization, Linux]
+  - name: Dev samples - Quarkus
+    description: Source-only Quarkus rules for the development samples.
+    mode: { withDeps: false }
+    scope: { withKnownLibs: false }
+    targets: [Quarkus]
+
+archetypes:
+  # Hub resolves an application's analysis profiles through archetypes whose
+  # criteria tags match the application's tags; discovery adds Language=Java.
+  - name: Dev samples - Java
+    description: Java applications in the development samples.
+    criteria: [{ category: Language, tag: Java }]
+    profiles:
+      - {
+          name: Cloud readiness,
+          analysisProfile: Dev samples - Cloud readiness,
+        }
+      - { name: Quarkus, analysisProfile: Dev samples - Quarkus }
+
+applications:
+  # Repository: https://github.com/konveyor-ecosystem/coolstore
+  # Observed main commit: b5752b936f01acd858ca21fd2d3c4f03d3a6321e
+  # koncur: coolstore-source-and-dependencies.
+  # WARNING: main is the Java EE 7 monolith for JBoss EAP 7.4, NOT a Spring Boot
+  # sample or the Quarkus migration (that lives on a separate quarkus branch).
+  # The POM uses a system-scoped lib/audit-logging-library-1.0.0.jar, so a
+  # dependency analysis must account for it; the sample profiles are source-only.
+  - key: coolstore
+    preload: true
+    expect: analyzed
+    analysisProfile: Dev samples - Cloud readiness
+    hub:
+      name: coolstore
+      description: CoolStore Java EE 7 monolith (Maven WAR for JBoss EAP 7.4).
+      repository:
+        kind: git
+        url: https://github.com/konveyor-ecosystem/coolstore.git
+        branch: main
+        path: ''
+
+  # Repository: https://github.com/konveyor/example-applications/tree/main/example-1
+  # Observed main commit: 41f4e20bbf71fe318b11b173787aa87ba6281aec
+  # koncur: tomcat-legacy. The README calls it customer-tomcat-legacy and uses it
+  # for the containerization walkthrough; its screenshots are not expected findings.
+  - key: customer-tomcat
+    preload: true
+    expect: analyzed
+    analysisProfile: Dev samples - Cloud readiness
+    hub:
+      name: customer-tomcat
+      description: Customer-tomcat-legacy Java application from the Konveyor containerization walkthrough.
+      repository:
+        kind: git
+        url: https://github.com/konveyor/example-applications.git
+        branch: main
+        path: example-1
+
+  # Repository: https://github.com/konveyor-ecosystem/book-server
+  # Observed main commit: 4e7a377dd98f5b3e1d8a544af3311a6115a44ac0
+  # koncur: book-server-source. Left at discovery so it stays in path selection.
+  - key: book-server
+    preload: true
+    expect: discovered
+    hub:
+      name: book-server
+      description: Spring Boot 2.1.0 BookServer Java sample.
+      repository:
+        kind: git
+        url: https://github.com/konveyor-ecosystem/book-server.git
+        branch: main
+        path: ''
+
+  # Same source as customer-tomcat, but the branch deliberately does not exist,
+  # so Hub's discovery fails with a real `git checkout` error.
+  - key: customer-tomcat-missing-branch
+    preload: true
+    expect: failed
+    hub:
+      name: customer-tomcat-missing-branch
+      description: Customer-tomcat-legacy on a branch that does not exist; discovery fails.
+      repository:
+        kind: git
+        url: https://github.com/konveyor/example-applications.git
+        branch: dev-samples-missing-branch
+        path: example-1
+
+  # Repository: https://github.com/konveyor/spring-framework-petclinic
+  # Deliberately selected branch: legacy (the default branch is main), linked by
+  # the example-applications petclinic README.
+  # Observed legacy commit: 0cc24749ca9eb1e12bc43cc775f11c209daf645d
+  # koncur: petclinic-hazelcast-with-custom-rules.
+  # This is the plain Spring Framework MVC/JPA/JDBC WAR (Java 8, Spring Framework
+  # 5.3.12, Spring Session, Hazelcast), NOT the canonical Spring Boot Petclinic.
+  - key: petclinic-legacy
+    preload: true
+    expect: analyzed
+    analysisProfile: Dev samples - Cloud readiness
+    hub:
+      name: petclinic-legacy
+      description: Petclinic legacy Spring Framework WAR with Spring Session and Hazelcast.
+      repository:
+        kind: git
+        url: https://github.com/konveyor/spring-framework-petclinic.git
+        branch: legacy
+        path: ''
+
+  # Repository: https://github.com/konveyor-ecosystem/sample.daytrader7
+  # Deliberately selected branch: ci-oct2025 (the default branch is master).
+  # Observed ci-oct2025 commit: 643d04c100f75898003b5c98cde6b5f5015c613a
+  # koncur: daytrader. Java EE 7 / WebSphere Liberty, not Spring Boot.
+  - key: daytrader7
+    preload: true
+    expect: discovered
+    hub:
+      name: daytrader7
+      description: DayTrader 7 Java EE 7 online stock trading benchmark.
+      repository:
+        kind: git
+        url: https://github.com/konveyor-ecosystem/sample.daytrader7.git
+        branch: ci-oct2025
+        path: ''
+
+  # Repository: https://github.com/konveyor/example-applications/tree/main/seam-booking
+  # Observed main commit: 41f4e20bbf71fe318b11b173787aa87ba6281aec
+  # koncur: seam-booking. Legacy JBoss Seam sources; the minimal pom.xml declares
+  # no dependencies, so do not expect a dependency-aware analysis to resolve them.
+  - key: seam-booking
+    preload: false
+    hub:
+      name: seam-booking
+      description: Legacy JBoss Seam booking Java source sample.
+      repository:
+        kind: git
+        url: https://github.com/konveyor/example-applications.git
+        branch: main
+        path: seam-booking
+
+  # Repository: https://github.com/konveyor/c-sharp-analyzer-provider/tree/main/testdata/nerd-dinner
+  # Observed main commit: e4e2467d96abcb3b01606397996007dad1877427
+  # koncur: nerd-dinner. .NET: discovery and analysis results depend on the Hub
+  # having the C# provider installed, so no expected state is declared.
+  - key: nerd-dinner
+    preload: false
+    hub:
+      name: nerd-dinner
+      description: NerdDinner ASP.NET MVC 4 sample (.NET).
+      repository:
+        kind: git
+        url: https://github.com/konveyor/c-sharp-analyzer-provider.git
+        branch: main
+        path: testdata/nerd-dinner

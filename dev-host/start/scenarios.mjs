@@ -1,14 +1,7 @@
-import { createApplication, hubOrigin, listApplications } from './hub.mjs';
-import {
-  connectedComponents,
-  loadSeeds,
-  unconnectedComponents,
-} from './catalog.mjs';
-
-const sameRepository = (a = {}, b = {}) =>
-  (a.url ?? '') === (b.url ?? '') &&
-  (a.branch ?? '') === (b.branch ?? '') &&
-  (a.path ?? '') === (b.path ?? '');
+import { hubOrigin, listApplications } from './hub.mjs';
+import { connectedComponents } from './catalog.mjs';
+import { sampleComponents } from './samples/components.mjs';
+import { loadModel } from './samples/model.mjs';
 
 async function snapshot(log) {
   const origin = hubOrigin();
@@ -17,24 +10,20 @@ async function snapshot(log) {
   return connectedComponents(applications);
 }
 
-/** Creates missing seed applications in Hub; never adopts a mismatched record. */
-async function provisionSeeds(log) {
-  const origin = hubOrigin();
-  const existing = await listApplications(origin);
-  for (const seed of await loadSeeds()) {
-    const match = existing.find(application => application.name === seed.name);
-    if (match && !sameRepository(match.repository, seed.repository)) {
-      throw new Error(
-        `Hub application "${seed.name}" (id ${match.id}) has a different repository than its seed; refusing to adopt it.`,
+/** Sample Components in their recorded Hub/catalog stages; never writes to Hub. */
+async function samples(log) {
+  const model = await loadModel();
+  if (model.status.hubError) throw new Error(model.status.hubError);
+  log(`Read sample state from ${model.status.hubOrigin}/hub`);
+  for (const item of model.status.samples) {
+    if (item.problem) log(`  warning  ${item.key}: ${item.problem}`);
+    else if (!item.ready) {
+      log(
+        `  warning  ${item.key}: Hub state is ${item.hub.state}, expected ${item.expect}; run yarn samples push`,
       );
     }
-    if (match) {
-      log(`  exists   ${seed.name} (Hub id ${match.id})`);
-      continue;
-    }
-    const created = await createApplication(origin, seed);
-    log(`  created  ${seed.name} (Hub id ${created.id})`);
   }
+  return sampleComponents(model);
 }
 
 /**
@@ -43,6 +32,13 @@ async function provisionSeeds(log) {
  */
 export const scenarios = [
   {
+    id: 'samples',
+    label: 'Development samples',
+    description:
+      'Read-only: sample Components in their Hub/catalog connection stages (run yarn samples push first).',
+    prepare: samples,
+  },
+  {
     id: 'live',
     label: 'Live Hub snapshot',
     description:
@@ -50,33 +46,10 @@ export const scenarios = [
     prepare: snapshot,
   },
   {
-    id: 'live-seeded',
-    label: 'Live Hub + provisioned seeds',
-    description:
-      'Creates missing data/seeds applications in Hub (no analysis), then snapshots.',
-    async prepare(log) {
-      await provisionSeeds(log);
-      return snapshot(log);
-    },
-  },
-  {
-    id: 'live-unconnected',
-    label: 'Live Hub snapshot + unconnected seed Components',
-    description:
-      'Read-only snapshot plus Backstage-only Components from data/seeds without Hub IDs.',
-    async prepare(log) {
-      const connected = await snapshot(log);
-      return [
-        ...connected,
-        ...(await unconnectedComponents(await loadSeeds())),
-      ];
-    },
-  },
-  {
     id: 'offline',
     label: 'Offline (no Hub)',
     description:
-      'No Hub calls: personas plus unconnected seed Components only.',
-    prepare: async () => unconnectedComponents(await loadSeeds()),
+      'No Hub calls: personas plus the catalog-defined sample Components, unconnected.',
+    prepare: async () => sampleComponents(await loadModel({ offline: true })),
   },
 ];

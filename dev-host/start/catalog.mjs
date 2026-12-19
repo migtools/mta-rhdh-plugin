@@ -1,6 +1,6 @@
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'yaml';
 
 const dataDirectory = new URL('../data/', import.meta.url);
 const generatedDirectory = new URL('../.generated/', import.meta.url);
@@ -15,41 +15,7 @@ async function loadAssignments() {
   );
 }
 
-/** Hub application request bodies from data/seeds/*.yaml, in file order. */
-export async function loadSeeds() {
-  const seedsDirectory = new URL('seeds/', dataDirectory);
-  const files = (await readdir(seedsDirectory))
-    .filter(file => file.endsWith('.yaml'))
-    .sort();
-  const seeds = [];
-  for (const file of files) {
-    const items = parse(await readFile(new URL(file, seedsDirectory), 'utf8'));
-    if (!Array.isArray(items)) {
-      throw new Error(
-        `Seed file ${file} must be a YAML list of Hub application bodies.`,
-      );
-    }
-    for (const seed of items) {
-      if (
-        typeof seed?.name !== 'string' ||
-        typeof seed.repository?.url !== 'string'
-      ) {
-        throw new Error(
-          `Seed file ${file} has an entry without a name and repository.url.`,
-        );
-      }
-      if (seeds.some(existing => existing.name === seed.name)) {
-        throw new Error(
-          `Seed application name ${seed.name} is defined more than once.`,
-        );
-      }
-      seeds.push(seed);
-    }
-  }
-  return seeds;
-}
-
-function repositoryAnnotations(repository) {
+export function repositoryAnnotations(repository) {
   const annotations = {};
   if (repository?.url) {
     annotations['mta.konveyor.io/repo-url'] = repository.url;
@@ -62,9 +28,15 @@ function repositoryAnnotations(repository) {
   return annotations;
 }
 
-function component({ name, title, description, annotations }, assignments) {
-  if (Object.hasOwn(assignments, title)) {
-    annotations['mta.konveyor.io/assigned-developer'] = assignments[title];
+export function component({
+  name,
+  title,
+  description,
+  annotations,
+  assignedDeveloper,
+}) {
+  if (assignedDeveloper) {
+    annotations['mta.konveyor.io/assigned-developer'] = assignedDeveloper;
   }
   return {
     apiVersion: 'backstage.io/v1alpha1',
@@ -83,40 +55,20 @@ function component({ name, title, description, annotations }, assignments) {
 export async function connectedComponents(applications) {
   const assignments = await loadAssignments();
   return applications.map(application =>
-    component(
-      {
-        name: `mta-application-${application.id}`,
-        title: application.name,
-        description:
-          application.description ||
-          `Application ${application.name} in Konveyor Hub`,
-        annotations: {
-          'konveyor.io/application-id': String(application.id),
-          ...repositoryAnnotations(application.repository),
-        },
+    component({
+      name: `mta-application-${application.id}`,
+      title: application.name,
+      description:
+        application.description ||
+        `Application ${application.name} in Konveyor Hub`,
+      annotations: {
+        'konveyor.io/application-id': String(application.id),
+        ...repositoryAnnotations(application.repository),
       },
-      assignments,
-    ),
-  );
-}
-
-/** Backstage-only Components built from seeds, with no Hub application ID. */
-export async function unconnectedComponents(seeds) {
-  const assignments = await loadAssignments();
-  return seeds.map(seed =>
-    component(
-      {
-        name: seed.name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, ''),
-        title: seed.name,
-        description:
-          seed.description || `${seed.name} (not connected to Konveyor Hub)`,
-        annotations: repositoryAnnotations(seed.repository),
-      },
-      assignments,
-    ),
+      assignedDeveloper: Object.hasOwn(assignments, application.name)
+        ? assignments[application.name]
+        : undefined,
+    }),
   );
 }
 
@@ -131,7 +83,10 @@ export async function writeCatalog(components) {
     },
   ];
   await mkdir(generatedDirectory, { recursive: true });
-  const temporary = new URL('catalog.yaml.tmp', generatedDirectory);
+  const temporary = new URL(
+    `catalog.${process.pid}.${randomUUID()}.tmp`,
+    generatedDirectory,
+  );
   await writeFile(
     temporary,
     `${entities

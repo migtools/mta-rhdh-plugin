@@ -5,6 +5,7 @@ import mtaPlugin from '@internal/backstage-plugin-mta';
 import { navModule } from './modules/nav';
 import { homeModule } from './modules/home';
 import { settingsModule } from './modules/settings';
+import { devSamplesPlugin } from './modules/samples';
 import authDevUsersModule from '@internal/backstage-plugin-auth-dev-users-frontend';
 
 export default createApp({
@@ -16,5 +17,6 @@ export default createApp({
     homeModule,
     settingsModule,
     authDevUsersModule,
+    devSamplesPlugin,
   ],
 });

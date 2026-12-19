@@ -108,17 +108,11 @@ All six files were inspected with `ffprobe` and fully decoded with `ffmpeg` with
 
 All three seed files were parsed with a safe YAML loader and checked as lists of Hub application bodies with string repository fields and no allocated IDs or credentials. Only `example-1` was analyzed against the real Hub for these recordings; registration in the original RHDH mock is not evidence that Coolstore or every other seed has been analyzed.
 
-## Reusable development seed YAML
+## Reusable development sample data
 
-These are lists of actual Hub application request bodies, not a claim that the full Phase 2a loader exists. The `yarn start` `live-seeded` scenario POSTs entries missing from the selected UI's `/hub/applications` (matched by name, without starting analysis); `live-unconnected` and `offline` build unconnected Backstage Components from them. There are no allocated Hub IDs, credentials, fabricated findings, task states, or inferred archetype/profile IDs.
+The seed lists used for these recordings were replaced by the development sample manifest in [`dev-host/data/samples/`](../dev-host/data/samples/): `applications.yaml` holds the Hub application bodies with their provenance and caveats, the analysis profiles, and the archetype; `catalog.yaml` says how each application appears in the catalog. `yarn samples push` creates them in Hub and waits for their expected discovery or analysis states (see [dev-host/README.md](../dev-host/README.md#sample-data)).
 
-| Seed file                                                                 | Included applications                                                                 | Caveats                                                                                                                                                                                                          |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Example applications](../dev-host/data/seeds/example-applications.yaml)  | `book-server`, `daytrader`, `example-1`, `petclinic`, `seam-booking`                  | These are the five root folders. `petclinic` is documentation-only at the observed ref, so it is not a runnable Java source seed. DayTrader is Java EE/Liberty, and Seam's minimal POM declares no dependencies. |
-| [Runnable Petclinic source](../dev-host/data/seeds/petclinic-source.yaml) | `petclinic-legacy-source` from `konveyor/spring-framework-petclinic`, branch `legacy` | Actual source root verified separately; custom rules/profile configuration may be needed.                                                                                                                        |
-| [Coolstore](../dev-host/data/seeds/coolstore.yaml)                        | `coolstore` from `konveyor-ecosystem/coolstore`, branch `main`, repository root       | Java EE/EAP monolith, not the separate Quarkus branch; local system-scoped JAR and runtime dependencies are documented in comments.                                                                              |
-
-Default `main` branches (Petclinic source: `legacy`) are executable repository refs. Observed commit SHAs in comments record provenance, not a reproducibility pin. The installed addon attempts `git pull`, so putting a detached commit SHA in `repository.branch` is not a valid pinning strategy here. Each future analysis still needs a compatible installed profile/ruleset and any required repository/dependency credentials.
+Repository branches are executable refs; observed commit SHAs in comments record provenance, not a reproducibility pin. The installed addon attempts `git pull`, so putting a detached commit SHA in `repository.branch` is not a valid pinning strategy here.
 
 ## Authentication implications
 

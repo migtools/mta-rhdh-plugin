@@ -27,7 +27,7 @@ plugins/scaffolder-backend-module-mta-actions/        Mock scaffolder consumer (
 plugins/auth-*-dev-users*/     Development persona sign-in (frontend + backend module)
 dev-host/app/, dev-host/backend/   Host frontend/backend packages
 dev-host/app-config.yaml       The single host config
-dev-host/data/                 Static catalog files, Hub seed bodies, developer assignments
+dev-host/data/                 Static catalog files, sample manifests, developer assignments
 dev-host/start/                `yarn start` scenario selector and catalog generation
 docs/                          Phase 2 user stories, RHDH comparison, demo recordings
 ```
@@ -60,7 +60,7 @@ Live task state and finding counts come from Hub, never seeded status/count anno
 
 - Node.js 22 or 24; Yarn 4 (the repository pins Yarn 4.13.0).
 - A running Konveyor UI endpoint whose `/hub` route is reachable from the development host.
-- Existing Hub applications, or the `live-seeded` scenario to create the sample applications from `dev-host/data/seeds/`.
+- Existing Hub applications, or `yarn samples push` to create the development samples from `dev-host/data/samples/` (see [dev-host/README.md](dev-host/README.md#sample-data)).
 - For analysis, matching archetypes with effective analysis profiles and a runnable analyzer addon.
 
 ```sh
@@ -75,16 +75,15 @@ Do **not** include `/hub` in `MTA_HUB_BASE_URL`; the client adds it. No port-for
 
 `yarn start` asks which data scenario to prepare (Enter keeps the last choice), writes the gitignored `dev-host/.generated/catalog.yaml`, then launches the frontend on `http://localhost:3000` and backend on `http://localhost:7007`. Skip the prompt with `yarn start --scenario <id>`.
 
-| Scenario           | Hub access                                      | MTA Components in the catalog                |
-| ------------------ | ----------------------------------------------- | -------------------------------------------- |
-| `live`             | Read-only                                       | One connected Component per Hub application  |
-| `live-seeded`      | Creates missing seed applications (no analysis) | Same as `live`, after provisioning           |
-| `live-unconnected` | Read-only                                       | `live` plus seed Components without a Hub ID |
-| `offline`          | None                                            | Seed Components without a Hub ID only        |
+| Scenario  | Hub access | MTA Components in the catalog                                  |
+| --------- | ---------- | -------------------------------------------------------------- |
+| `samples` | Read-only  | The development samples in their Hub/catalog connection stages |
+| `live`    | Read-only  | One connected Component per Hub application                    |
+| `offline` | None       | The catalog-defined development samples without a Hub ID only  |
 
-Connected entity names are stable `mta-application-<Hub ID>` values, with the real application name as the title. Edit `dev-host/data/assignments.json` (keyed by application name) to assign applications to catalog users; the supplied validation applications belong to Chen. Other applications belong to the architect portfolio without a developer assignment.
+In the `samples` scenario, Component names and developer assignments (`assignedDeveloper`) come from `dev-host/data/samples/catalog.yaml`. In the `live` scenario, connected entity names are stable `mta-application-<Hub ID>` values (with the real application name as the title), and `dev-host/data/assignments.json` (keyed by application name) assigns applications to catalog users. Unassigned applications belong to the architect portfolio without a developer assignment.
 
-After registering a new application in Hub, restart `yarn start` to reload the snapshot. This is a development snapshot, **not** a scheduled catalog provider or the complete Phase 2a sample-data loader. The catalog database is in memory, so each start contains exactly the selected scenario. `yarn start:frontend`, `yarn start:backend`, and `yarn start:tmux` use the same selector; frontend-only starts skip scenario preparation.
+After registering a new application outside the `samples` workflow, restart `yarn start` to reload the snapshot. This is a development snapshot, **not** a scheduled production catalog provider. The catalog database is in memory, so each start contains exactly the selected scenario. `yarn start:frontend`, `yarn start:backend`, and `yarn start:tmux` use the same selector; frontend-only starts skip scenario preparation.
 
 ### 3. Browser interactions
 
@@ -113,7 +112,7 @@ Source file copyright and license notice header comments (`/* Copyright ... */`)
 
 The backend build also builds the bundled frontend. See [Phase 2 user stories](docs/phase-2-user-stories.md) for exercised interactions and future user-versus-system authentication requirements.
 
-For the original prototype requirements, parity gaps, and six recorded walkthroughs, see [RHDH story comparison](docs/rhdh-story-comparison.md). Reusable Hub application request bodies are in [`dev-host/data/seeds/`](dev-host/data/seeds/); only the `live-seeded` scenario provisions them, and nothing analyzes them automatically.
+For the original prototype requirements, parity gaps, and six recorded walkthroughs, see [RHDH story comparison](docs/rhdh-story-comparison.md). The development samples live in [`dev-host/data/samples/`](dev-host/data/samples/); `yarn samples push` provisions them in Hub and runs their discovery and analysis, and the dev host's **Sample data** page (`/sample-data`) imports, links, registers, and resets them.
 
 ## UI Design System
 

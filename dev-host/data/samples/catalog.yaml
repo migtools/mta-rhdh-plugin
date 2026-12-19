@@ -1,0 +1,51 @@
+# How each sample application from applications.yaml appears in the Backstage
+# catalog (the generated dev-host/.generated/catalog.yaml).
+#
+# `path` is one of:
+#   startup-import    Preloaded in Hub; the Component is built from the Hub
+#                     record and connected at startup.
+#   startup-link      Preloaded in Hub; the Component is defined here and
+#                     linked to the Hub application at startup.
+#   hub-import        Preloaded in Hub only; `import` adds a connected
+#                     Component built from the Hub record.
+#   catalog-link      Defined here and in Hub, unconnected; `link` connects it
+#                     to a Hub application with the same repository.
+#   catalog-register  Defined here only (preload: false); `register` adds it to
+#                     Hub, which starts discovery, and connects it.
+#
+# `name` is the Component metadata.name. It never changes across import, link,
+# and register, so actions never duplicate a Component. Every Component is
+# owned by group:default/mta-architects; `assignedDeveloper` also shows it to
+# that developer.
+version: 1
+
+components:
+  - app: coolstore
+    path: startup-link
+    name: coolstore
+    assignedDeveloper: user:default/dev-chen
+  - app: customer-tomcat
+    path: startup-import
+    name: customer-tomcat
+  - app: book-server
+    path: startup-import
+    name: book-server
+    assignedDeveloper: user:default/dev-chen
+  - app: customer-tomcat-missing-branch
+    path: startup-link
+    name: customer-tomcat-missing-branch
+    assignedDeveloper: user:default/dev-chen
+  - app: petclinic-legacy
+    path: hub-import
+    name: petclinic-legacy
+    assignedDeveloper: user:default/dev-chen
+  - app: daytrader7
+    path: catalog-link
+    name: daytrader7
+  - app: seam-booking
+    path: catalog-register
+    name: seam-booking
+    assignedDeveloper: user:default/dev-chen
+  - app: nerd-dinner
+    path: catalog-register
+    name: nerd-dinner
