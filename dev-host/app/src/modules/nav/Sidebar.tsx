@@ -71,8 +71,8 @@ function AppSidebar({ navItems }: NavContentComponentProps) {
       <SidebarDivider />
       <NotificationsSidebarItem />
       <SidebarDivider />
-      <SidebarPersona />
       <SidebarGroup label="Settings" icon={<UserSettingsSignInAvatar />}>
+        <SidebarPersona />
         {nav.take('page:user-settings')}
         {nav.take('page:dev-samples/sample-data')}
       </SidebarGroup>
