@@ -9,9 +9,38 @@ import {
   EntityProvider,
   EntityProviderConnection,
 } from '@backstage/plugin-catalog-node';
-import { ComponentEntity } from '@backstage/catalog-model';
+import {
+  ComponentEntity,
+  KubernetesValidatorFunctions,
+  parseEntityRef,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
 
 const POLL_INTERVAL_SECONDS = 10;
+const DEFAULT_ARCHITECT_GROUP = 'group:default/mta-architects';
+
+function resolveArchitectOwner(configured?: string): string {
+  const value = configured?.trim();
+  if (!value) return DEFAULT_ARCHITECT_GROUP;
+  try {
+    const parsed = parseEntityRef(value, {
+      defaultKind: 'group',
+      defaultNamespace: 'default',
+    });
+    if (parsed.kind.toLowerCase() !== 'group') return DEFAULT_ARCHITECT_GROUP;
+    const namespace = parsed.namespace.toLowerCase();
+    const name = parsed.name.toLowerCase();
+    if (
+      !KubernetesValidatorFunctions.isValidNamespace(namespace) ||
+      !KubernetesValidatorFunctions.isValidObjectName(name)
+    ) {
+      return DEFAULT_ARCHITECT_GROUP;
+    }
+    return stringifyEntityRef({ kind: 'group', namespace, name });
+  } catch {
+    return DEFAULT_ARCHITECT_GROUP;
+  }
+}
 
 interface MtaApp {
   id: string;
@@ -41,7 +70,7 @@ const statusByHubStatus: Record<MtaApp['status'], string> = {
   failed: 'Failed',
 };
 
-function appToEntity(app: MtaApp): ComponentEntity {
+function appToEntity(app: MtaApp, owner: string): ComponentEntity {
   const annotations: Record<string, string> = {
     'konveyor.io/application-id': app.id,
     'mta.konveyor.io/repo-url': app.repoUrl,
@@ -87,7 +116,7 @@ function appToEntity(app: MtaApp): ComponentEntity {
     spec: {
       type: 'service',
       lifecycle: 'production',
-      owner: 'group:default/mta-architects',
+      owner,
       system: 'mta-portfolio',
     },
   };
@@ -100,6 +129,7 @@ export class MtaEntityProvider implements EntityProvider {
   constructor(
     private readonly logger: LoggerService,
     private readonly discovery: DiscoveryService,
+    private readonly owner: string = DEFAULT_ARCHITECT_GROUP,
   ) {}
 
   getProviderName(): string {
@@ -129,7 +159,7 @@ export class MtaEntityProvider implements EntityProvider {
       const apps = (await response.json()) as MtaApp[];
 
       const entities = apps.map(app => ({
-        entity: appToEntity(app),
+        entity: appToEntity(app, this.owner),
         locationKey: `mta-entity-provider:${app.id}`,
       }));
 
@@ -153,14 +183,24 @@ export const catalogModuleMtaEntityProvider = createBackendModule({
     reg.registerInit({
       deps: {
         catalog: catalogProcessingExtensionPoint,
+        config: coreServices.rootConfig,
         logger: coreServices.logger,
         scheduler: coreServices.scheduler,
         discovery: coreServices.discovery,
       },
-      async init({ catalog, logger, scheduler, discovery }) {
+      async init({ catalog, config, logger, scheduler, discovery }) {
         logger.info('MTA Entity Provider module initializing');
 
-        const provider = new MtaEntityProvider(logger, discovery);
+        let configuredArchitectGroup: string | undefined;
+        try {
+          configuredArchitectGroup = config.getOptionalString(
+            'mta.groups.architect',
+          );
+        } catch {
+          configuredArchitectGroup = undefined;
+        }
+        const owner = resolveArchitectOwner(configuredArchitectGroup);
+        const provider = new MtaEntityProvider(logger, discovery, owner);
         catalog.addEntityProvider(provider);
 
         logger.info(

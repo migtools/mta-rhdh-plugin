@@ -148,4 +148,47 @@ describe('readMtaConfig', () => {
     };
     expect(readMtaConfig(throwing)).toEqual({});
   });
+
+  it('reads and normalizes persona group entity refs', () => {
+    expect(
+      readMtaConfig(
+        reader({
+          'mta.groups.architect': 'group:default/platform-architects',
+          'mta.groups.developer': 'app-developers',
+        }),
+      ),
+    ).toEqual({
+      architectGroup: 'group:default/platform-architects',
+      developerGroup: 'group:default/app-developers',
+    });
+
+    expect(
+      readMtaConfig(
+        reader({
+          'mta.groups.architect': '  Group:My-Org/Architects  ',
+          'mta.groups.developer': 'team-ns/Devs',
+        }),
+      ),
+    ).toEqual({
+      architectGroup: 'group:my-org/architects',
+      developerGroup: 'group:team-ns/devs',
+    });
+  });
+
+  it('treats invalid persona group refs as missing', () => {
+    for (const value of [
+      'user:default/sarah-architect',
+      'component:default/app',
+      'group:default/mta-architects/extra',
+      'group:bad_ns/mta-architects',
+      'group:default/-leading-hyphen',
+      'group with spaces',
+      'a:b:c',
+      '   ',
+    ]) {
+      expect(
+        readMtaConfig(reader({ 'mta.groups.architect': value })).architectGroup,
+      ).toBeUndefined();
+    }
+  });
 });

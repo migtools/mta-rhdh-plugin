@@ -1,5 +1,10 @@
 import { ButtonLink, Card, CardBody, CardHeader, Text } from '@backstage/ui';
 import { usePersonaRole } from '../hooks/usePersonaRole';
+import {
+  DEFAULT_ARCHITECT_GROUP,
+  DEFAULT_DEVELOPER_GROUP,
+} from '../config/mtaConfig';
+import { useMtaConfig } from '../config/useMtaConfig';
 import { StatusTag, type StatusTone } from './shared/MtaUi';
 import styles from './MtaPersonaCard.module.css';
 
@@ -17,19 +22,22 @@ const ROLE_TONES: Record<string, StatusTone> = {
   developer: 'neutral',
 };
 
-const ROLE_GROUPS: Record<string, string> = {
-  architect: 'group:default/mta-architects',
-  developer: 'group:default/mta-developers',
-};
-
 export function MtaPersonaCard() {
   const { role, loading } = usePersonaRole();
+  const config = useMtaConfig();
+  const architectGroup = config.architectGroup ?? DEFAULT_ARCHITECT_GROUP;
+  const developerGroup = config.developerGroup ?? DEFAULT_DEVELOPER_GROUP;
 
   const isArchitect = role === 'architect';
   const isDeveloper = role === 'developer';
   const roleLabel = ROLE_LABELS[role] ?? 'Unassigned';
   const roleTone = ROLE_TONES[role] ?? 'neutral';
-  const groupLabel = ROLE_GROUPS[role] ?? 'No group';
+  let groupLabel = 'No group';
+  if (isArchitect) {
+    groupLabel = architectGroup;
+  } else if (isDeveloper) {
+    groupLabel = developerGroup;
+  }
 
   return (
     <Card className={styles.card}>
