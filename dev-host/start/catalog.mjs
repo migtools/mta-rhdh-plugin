@@ -12,13 +12,19 @@ export const generatedCatalog = new URL('catalog.yaml', generatedDirectory);
 const DEFAULT_OWNER = 'group:default/mta-architects';
 const SYSTEM = 'mta-portfolio';
 
+const VALID_NAMESPACE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const VALID_OBJECT_NAME = /^[a-z0-9](?:[a-z0-9._-]{0,61}[a-z0-9])?$/;
+
 function normalizeGroupRef(raw) {
   const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   if (!value) return undefined;
-  const match = value.match(/^(?:group:)?(?:([a-z0-9-]+)\/)?([a-z0-9._-]+)$/);
+  const match = value.match(/^(?:group:)?(?:([^/]+)\/)?([^/:]+)$/);
   if (!match) return undefined;
   const namespace = match[1] ?? 'default';
   const name = match[2];
+  if (!VALID_NAMESPACE.test(namespace) || !VALID_OBJECT_NAME.test(name)) {
+    return undefined;
+  }
   return `group:${namespace}/${name}`;
 }
 

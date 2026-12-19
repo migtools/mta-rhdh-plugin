@@ -1,5 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { identityApiRef, useApi } from '@backstage/core-plugin-api';
+import {
+  configApiRef,
+  identityApiRef,
+  useApi,
+  useApiHolder,
+} from '@backstage/core-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { useMtaHomeData } from './useMtaHomeData';
 import { usePersonaRole } from './usePersonaRole';
@@ -14,6 +19,7 @@ jest.mock('./useKonveyorData', () => ({
 jest.mock('@backstage/core-plugin-api', () => ({
   ...jest.requireActual('@backstage/core-plugin-api'),
   useApi: jest.fn(),
+  useApiHolder: jest.fn(),
 }));
 
 const mockUsePersonaRole = usePersonaRole as jest.MockedFunction<
@@ -21,6 +27,9 @@ const mockUsePersonaRole = usePersonaRole as jest.MockedFunction<
 >;
 const mockUseMtaApi = useMtaApi as jest.MockedFunction<typeof useMtaApi>;
 const mockUseApi = useApi as jest.MockedFunction<typeof useApi>;
+const mockUseApiHolder = useApiHolder as jest.MockedFunction<
+  typeof useApiHolder
+>;
 const entity = (annotations: Record<string, string> = {}) => ({
   metadata: { name: 'inventory-service', namespace: 'default', annotations },
 });
@@ -45,6 +54,7 @@ describe('live portfolio data', () => {
       if (ref === identityApiRef) return identityApi;
       return {};
     });
+    mockUseApiHolder.mockReturnValue({ get: () => undefined });
     catalogApi.getEntities.mockResolvedValue({
       items: [entity({ 'konveyor.io/application-id': '1' })],
     });
@@ -176,6 +186,27 @@ describe('live portfolio data', () => {
     expect(result.current.apps).toEqual([]);
     expect(catalogApi.getEntities).not.toHaveBeenCalled();
     expect(api.getApplications).not.toHaveBeenCalled();
+  });
+
+  it('filters architect inventory by configured mta.groups.architect', async () => {
+    const customConfig = {
+      getOptionalString: (key: string) =>
+        key === 'mta.groups.architect' ? 'acme/platform-architects' : undefined,
+    };
+    mockUseApiHolder.mockReturnValue({
+      get: (ref: unknown) =>
+        ref === configApiRef ? (customConfig as never) : undefined,
+    });
+    const { result } = renderHook(() => useMtaHomeData());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(catalogApi.getEntities).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filter: {
+          kind: 'Component',
+          'relations.ownedBy': 'group:acme/platform-architects',
+        },
+      }),
+    );
   });
 
   it('filters developer inventory by the authenticated user assignment', async () => {
