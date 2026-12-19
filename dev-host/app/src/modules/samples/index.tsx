@@ -4,7 +4,7 @@ import {
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { Container } from '@backstage/ui';
-import StorageIcon from '@material-ui/icons/Storage';
+import { RiDatabase2Line } from '@remixicon/react';
 import { SampleDataPanel } from './SampleDataPanel';
 
 // The sidebar lists only pages that have a route ref.
@@ -23,7 +23,7 @@ export const devSamplesPlugin = createFrontendPlugin({
       params: {
         path: 'sample-data',
         title: 'Sample data',
-        icon: <StorageIcon />,
+        icon: <RiDatabase2Line />,
         routeRef: rootRouteRef,
         loader: async () => (
           <Container py="4">

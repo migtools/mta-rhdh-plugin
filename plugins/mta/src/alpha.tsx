@@ -21,6 +21,7 @@ import {
 } from './components/MtaApplicationSourceField';
 import { rootRouteRef } from './routes';
 import { MigrationIcon } from './icons/MigrationIcon';
+import { Container } from '@backstage/ui';
 
 const mtaApiExtension = ApiBlueprint.make({
   name: 'mta-api',
@@ -63,7 +64,11 @@ const mtaPage = PageBlueprint.make({
     title: 'Migration',
     icon: <MigrationIcon />,
     routeRef: rootRouteRef,
-    loader: async () => <MtaHomeSection />,
+    loader: async () => (
+      <Container py="4">
+        <MtaHomeSection />
+      </Container>
+    ),
   },
 });
 

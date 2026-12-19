@@ -17,15 +17,15 @@
 | @backstage/plugin-auth                           | package.json:28:6 | error    |
 | @backstage/plugin-home                           | package.json:33:6 | error    |
 | @backstage/plugin-org                            | package.json:37:6 | error    |
-| react-router                                     | package.json:51:6 | error    |
+| react-router                                     | package.json:50:6 | error    |
 
 ## Unused devDependencies (3)
 
 | Name                        | Location          | Severity |
 | :-------------------------- | :---------------- | :------- |
-| @testing-library/user-event | package.json:60:6 | error    |
-| @testing-library/dom        | package.json:57:6 | error    |
-| cross-env                   | package.json:62:6 | error    |
+| @testing-library/user-event | package.json:59:6 | error    |
+| @testing-library/dom        | package.json:56:6 | error    |
+| cross-env                   | package.json:61:6 | error    |
 
 ## Unlisted dependencies (5)
 

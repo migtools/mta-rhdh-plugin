@@ -1,3 +1,8 @@
+/*
+ * The sidebar shell stays on @backstage/core-components: @backstage/ui has no
+ * sidebar, and the plugin-app default nav uses the same primitives. Icons use
+ * Remix Icon, the set BUI ships with.
+ */
 import {
   Sidebar,
   SidebarDivider,
@@ -11,13 +16,15 @@ import {
   type NavContentComponentProps,
 } from '@backstage/plugin-app-react';
 import { identityApiRef, useApi } from '@backstage/core-plugin-api';
+import { RiLogoutBoxRLine, RiMenuLine, RiSearchLine } from '@remixicon/react';
 import { SidebarLogo } from './SidebarLogo';
-import MenuIcon from '@material-ui/icons/Menu';
-import SearchIcon from '@material-ui/icons/Search';
-import ExitToAppIcon from '@material-ui/icons/ExitToApp';
+import { SidebarPersona } from './SidebarPersona';
 import { SidebarSearchModal } from '@backstage/plugin-search';
 import { UserSettingsSignInAvatar } from '@backstage/plugin-user-settings';
 import { NotificationsSidebarItem } from '@backstage/plugin-notifications';
+
+// SidebarItem takes a component with MUI's `fontSize` prop; Remix icons size by `size`.
+const LogoutIcon = () => <RiLogoutBoxRLine size={24} aria-hidden />;
 
 function AppSidebar({ navItems }: NavContentComponentProps) {
   const identityApi = useApi(identityApiRef);
@@ -46,11 +53,11 @@ function AppSidebar({ navItems }: NavContentComponentProps) {
   return (
     <Sidebar>
       <SidebarLogo />
-      <SidebarGroup label="Search" icon={<SearchIcon />} to="/search">
+      <SidebarGroup label="Search" icon={<RiSearchLine />} to="/search">
         <SidebarSearchModal />
       </SidebarGroup>
       <SidebarDivider />
-      <SidebarGroup label="Menu" icon={<MenuIcon />}>
+      <SidebarGroup label="Menu" icon={<RiMenuLine />}>
         {nav.take('page:home')}
         {nav.take('page:catalog')}
         {nav.take('page:scaffolder')}
@@ -58,18 +65,19 @@ function AppSidebar({ navItems }: NavContentComponentProps) {
         <SidebarScrollWrapper>
           {nav.rest({ sortBy: 'title' })}
         </SidebarScrollWrapper>
+        {nav.take('page:app-visualizer')}
       </SidebarGroup>
       <SidebarSpace />
       <SidebarDivider />
       <NotificationsSidebarItem />
       <SidebarDivider />
       <SidebarGroup label="Settings" icon={<UserSettingsSignInAvatar />}>
-        {nav.take('page:app-visualizer')}
+        <SidebarPersona />
         {nav.take('page:user-settings')}
         {nav.take('page:dev-samples/sample-data')}
       </SidebarGroup>
       <SidebarDivider />
-      <SidebarItem icon={ExitToAppIcon} text="Log out" onClick={handleLogout} />
+      <SidebarItem icon={LogoutIcon} text="Log out" onClick={handleLogout} />
     </Sidebar>
   );
 }

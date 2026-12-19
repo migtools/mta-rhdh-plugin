@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Header,
   Content,
@@ -14,7 +14,11 @@ import {
 import type { SignInPageProps } from '@backstage/plugin-app-react';
 import { Card, CardHeader, CardBody, Flex, Text, Badge } from '@backstage/ui';
 
-import { signInDevUser } from '../utils/user-identity';
+import {
+  forgetRememberedUser,
+  rememberedUserEntityRef,
+  signInDevUser,
+} from '../utils/user-identity';
 import { useFetchDevUsers, DevUser } from '../hooks/useFetchDevUsers';
 
 const DEFAULT_USERS: DevUser[] = [
@@ -60,7 +64,28 @@ export function DevUserSignInPage({ onSignInSuccess }: SignInPageProps) {
   const discoveryApi = useApi(discoveryApiRef);
   const [error, setError] = useState<string>();
   const [signingIn, setSigningIn] = useState(false);
+  // A user remembered from earlier in this tab is signed in again without the
+  // picker, so reloads and HMR refreshes keep the selected persona.
+  const [restoring, setRestoring] = useState(() => !!rememberedUserEntityRef());
+  const restoreStarted = useRef(false);
   const { users, error: fetchError, loading } = useFetchDevUsers(DEFAULT_USERS);
+
+  useEffect(() => {
+    const userEntityRef = rememberedUserEntityRef();
+    if (!userEntityRef || restoreStarted.current) return;
+    restoreStarted.current = true;
+    signInDevUser({ userEntityRef }, discoveryApi)
+      .then(onSignInSuccess)
+      .catch((err: unknown) => {
+        forgetRememberedUser();
+        setError(
+          `Could not sign in again as ${userEntityRef}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+        setRestoring(false);
+      });
+  }, [discoveryApi, onSignInSuccess]);
 
   const handleSelect = async (user: DevUser) => {
     setSigningIn(true);
@@ -75,6 +100,9 @@ export function DevUserSignInPage({ onSignInSuccess }: SignInPageProps) {
   };
 
   const showError = error || fetchError || false;
+
+  // Render nothing while restoring, so the picker does not flash on reload.
+  if (restoring) return null;
 
   return (
     <Page themeId="tool">

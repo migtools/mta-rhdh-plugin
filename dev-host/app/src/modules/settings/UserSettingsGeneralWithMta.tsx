@@ -1,29 +1,28 @@
-import Grid from '@material-ui/core/Grid';
-import { Content } from '@backstage/core-components';
-import {
-  UserSettingsProfileCard,
-  UserSettingsAppearanceCard,
-} from '@backstage/plugin-user-settings';
-import { UserSettingsIdentityCardWithPersona } from './UserSettingsIdentityCardWithPersona';
+import { Grid } from '@backstage/ui';
 import { MtaPersonaCard } from '@internal/backstage-plugin-mta';
+import { UserSettingsAppearanceCard } from './UserSettingsAppearanceCard';
+import { UserSettingsIdentityCardWithPersona } from './UserSettingsIdentityCardWithPersona';
+import { UserSettingsProfileCard } from './UserSettingsProfileCard';
 
+/*
+ * The upstream Profile and Appearance cards are Material-UI, so the dev host
+ * renders BUI versions of them; all four cards share the SettingsCard frame.
+ */
 export function UserSettingsGeneralWithMta() {
   return (
-    <Content>
-      <Grid container direction="row" spacing={3}>
-        <Grid item xs={12} md={6}>
-          <UserSettingsProfileCard />
-        </Grid>
-        <Grid item xs={12} md={6}>
-          <UserSettingsAppearanceCard />
-        </Grid>
-        <Grid item xs={12} md={6}>
-          <UserSettingsIdentityCardWithPersona />
-        </Grid>
-        <Grid item xs={12} md={6}>
-          <MtaPersonaCard />
-        </Grid>
-      </Grid>
-    </Content>
+    <Grid.Root columns={{ initial: '1', md: '2' }} gap="6" p="6">
+      <Grid.Item>
+        <UserSettingsProfileCard />
+      </Grid.Item>
+      <Grid.Item>
+        <UserSettingsAppearanceCard />
+      </Grid.Item>
+      <Grid.Item>
+        <UserSettingsIdentityCardWithPersona />
+      </Grid.Item>
+      <Grid.Item>
+        <MtaPersonaCard />
+      </Grid.Item>
+    </Grid.Root>
   );
 }

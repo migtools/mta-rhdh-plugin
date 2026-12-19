@@ -1,78 +1,60 @@
-import { InfoCard } from '@backstage/core-components';
+import { Badge, Text } from '@backstage/ui';
 import { EntityRefLinks } from '@backstage/plugin-catalog-react';
 import { useUserProfile } from '@backstage/plugin-user-settings';
-import Box from '@material-ui/core/Box';
-import Chip from '@material-ui/core/Chip';
-import Grid from '@material-ui/core/Grid';
-import Typography from '@material-ui/core/Typography';
 import { usePersonaRole } from '@internal/backstage-plugin-mta';
+import { SettingsCard } from './SettingsCard';
+import styles from './SettingsCard.module.css';
 
 const ROLE_LABELS: Record<string, string> = {
   architect: 'Architect',
   developer: 'Developer',
 };
 
-const ROLE_COLORS: Record<string, 'primary' | 'secondary' | 'default'> = {
-  architect: 'primary',
-  developer: 'secondary',
-};
-
+/** The signed-in identity, its ownership refs, and the MTA persona it maps to. */
 export function UserSettingsIdentityCardWithPersona() {
   const { backstageIdentity, loading: profileLoading } = useUserProfile();
   const { role, loading: roleLoading } = usePersonaRole();
 
-  if (profileLoading) {
+  if (profileLoading || !backstageIdentity) {
     return (
-      <InfoCard title="Backstage Identity">
-        <Typography>Loading identity...</Typography>
-      </InfoCard>
+      <SettingsCard title="Backstage identity">
+        <Text as="p" color="secondary">
+          {profileLoading ? 'Loading identity…' : 'No Backstage identity'}
+        </Text>
+      </SettingsCard>
     );
   }
-
-  if (!backstageIdentity) {
-    return (
-      <InfoCard title="Backstage Identity">
-        <Typography>No Backstage Identity</Typography>
-      </InfoCard>
-    );
-  }
-
-  const roleLabel = ROLE_LABELS[role] ?? 'None';
-  const roleColor = ROLE_COLORS[role] ?? 'default';
 
   return (
-    <InfoCard title="Backstage Identity">
-      <Grid container spacing={1}>
-        <Grid item xs={12}>
-          <Typography variant="subtitle1" gutterBottom>
-            User Entity:{' '}
-            <EntityRefLinks entityRefs={[backstageIdentity.userEntityRef]} />
-          </Typography>
-        </Grid>
-        <Grid item xs={12}>
-          <Typography variant="subtitle1" gutterBottom>
-            Ownership Entities:{' '}
-            <EntityRefLinks
-              entityRefs={backstageIdentity.ownershipEntityRefs}
-            />
-          </Typography>
-        </Grid>
-        <Grid item xs={12}>
-          <Box display="flex" alignItems="center" gridGap={8} mt={0.5}>
-            <Typography variant="subtitle1">MTA Persona:</Typography>
-            {roleLoading ? (
-              <Chip label="Loading..." size="small" />
-            ) : (
-              <Chip
-                label={roleLabel}
-                color={roleColor}
-                size="small"
-                style={{ fontWeight: 600 }}
-              />
-            )}
-          </Box>
-        </Grid>
-      </Grid>
-    </InfoCard>
+    <SettingsCard title="Backstage identity">
+      <dl className={styles.details}>
+        <dt>
+          <Text as="span" color="secondary">
+            User entity
+          </Text>
+        </dt>
+        <dd>
+          <EntityRefLinks entityRefs={[backstageIdentity.userEntityRef]} />
+        </dd>
+        <dt>
+          <Text as="span" color="secondary">
+            Ownership entities
+          </Text>
+        </dt>
+        <dd>
+          <EntityRefLinks entityRefs={backstageIdentity.ownershipEntityRefs} />
+        </dd>
+        <dt>
+          <Text as="span" color="secondary">
+            MTA persona
+          </Text>
+        </dt>
+        <dd>
+          <Badge size="small">
+            {roleLoading ? 'Loading…' : ROLE_LABELS[role] ?? 'None'}
+          </Badge>
+        </dd>
+      </dl>
+    </SettingsCard>
   );
 }

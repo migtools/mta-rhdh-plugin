@@ -1,0 +1,73 @@
+/*
+ * Settings card frame. It matches the MTA persona card from the plugin, so all
+ * four cards on the General tab read as one set in light and dark themes.
+ */
+.card {
+  background: transparent;
+  border: 1px solid var(--bui-border-1);
+  min-width: 0;
+  height: 100%;
+}
+
+.cardHeader {
+  padding: var(--bui-space-4);
+  border-bottom: 1px solid var(--bui-border-1);
+}
+
+.cardBody {
+  min-height: 0;
+  padding: var(--bui-space-4);
+}
+
+/* Label and value pairs (identity card). */
+.details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--bui-space-3) var(--bui-space-4);
+  margin: 0;
+}
+
+.details dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Avatar, name and email, with the account menu at the end (profile card). */
+.profile {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bui-space-4);
+}
+
+.profileText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-1);
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A setting: title and description, with its control at the end (appearance card). */
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--bui-space-3);
+}
+
+.settingText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-1);
+  min-width: 0;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-5);
+}

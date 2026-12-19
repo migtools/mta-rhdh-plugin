@@ -1,0 +1,33 @@
+/*
+ * Sidebar logo. The sizes follow the core-components sidebar (closed drawer
+ * width 72px, logo height 32px), which this logo sits in.
+ */
+.root {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  width: 72px;
+  height: 96px;
+  margin-bottom: -14px;
+}
+
+.link {
+  width: 72px;
+  margin-left: var(--bui-space-6);
+  text-decoration: none;
+}
+
+.logoFull {
+  width: auto;
+  height: 30px;
+}
+
+.logoIcon {
+  width: auto;
+  height: 28px;
+}
+
+/* Backstage brand teal; the sidebar is always dark, so it is not a theme token. */
+.logoPath {
+  fill: #7df3e1;
+}
