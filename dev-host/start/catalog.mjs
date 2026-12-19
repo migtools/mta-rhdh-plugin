@@ -1,13 +1,44 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import YAML from 'yaml';
 
+const hostDirectory = new URL('../', import.meta.url);
 const dataDirectory = new URL('../data/', import.meta.url);
 const generatedDirectory = new URL('../.generated/', import.meta.url);
 export const generatedCatalog = new URL('catalog.yaml', generatedDirectory);
 
-const OWNER = 'group:default/mta-architects';
+const DEFAULT_OWNER = 'group:default/mta-architects';
 const SYSTEM = 'mta-portfolio';
+
+function normalizeGroupRef(raw) {
+  const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (!value) return undefined;
+  const match = value.match(/^(?:group:)?(?:([a-z0-9-]+)\/)?([a-z0-9._-]+)$/);
+  if (!match) return undefined;
+  const namespace = match[1] ?? 'default';
+  const name = match[2];
+  return `group:${namespace}/${name}`;
+}
+
+function resolveOwner() {
+  let configured;
+  for (const filename of ['app-config.yaml', 'app-config.local.yaml']) {
+    const file = new URL(filename, hostDirectory);
+    if (!existsSync(file)) continue;
+    try {
+      const parsed = YAML.parse(readFileSync(file, 'utf8'));
+      const value = parsed?.mta?.groups?.architect;
+      if (typeof value === 'string') configured = value;
+    } catch {
+      // Ignore malformed local overrides and fall back to the default owner.
+    }
+  }
+  return normalizeGroupRef(configured) ?? DEFAULT_OWNER;
+}
+
+const OWNER = resolveOwner();
 
 async function loadAssignments() {
   return JSON.parse(
