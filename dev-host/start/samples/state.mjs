@@ -4,6 +4,7 @@ import { UsageError } from './errors.mjs';
 const generatedDirectory = new URL('../../.generated/', import.meta.url);
 const stateFile = new URL('samples-state.json', generatedDirectory);
 const lockFile = new URL('samples.lock', generatedDirectory);
+const recoverLockFile = new URL('samples.lock.recover', generatedDirectory);
 
 async function readAll() {
   try {
@@ -24,32 +25,86 @@ export async function writeState(origin, entries) {
   if (Object.keys(entries).length) all.hubs[origin] = entries;
   else delete all.hubs[origin];
   await mkdir(generatedDirectory, { recursive: true });
-  const temporary = new URL('samples-state.json.tmp', generatedDirectory);
+  const temporary = new URL(
+    `samples-state.${process.pid}.tmp`,
+    generatedDirectory,
+  );
   await writeFile(temporary, `${JSON.stringify(all, null, 2)}\n`);
   await rename(temporary, stateFile);
+}
+
+async function readLockPid() {
+  try {
+    const pid = Number((await readFile(lockFile, 'utf8')).trim());
+    return Number.isInteger(pid) && pid > 0 ? pid : null;
+  } catch (error) {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
+function isPidAlive(pid) {
+  if (!pid) return true;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (probe) {
+    return probe.code !== 'ESRCH';
+  }
 }
 
 async function acquire(retry) {
   try {
     const handle = await open(lockFile, 'wx');
-    await handle.writeFile(String(process.pid));
-    await handle.close();
+    try {
+      await handle.writeFile(String(process.pid));
+    } finally {
+      await handle.close();
+    }
   } catch (error) {
     if (error.code !== 'EEXIST') throw error;
-    const pid = Number((await readFile(lockFile, 'utf8')).trim());
-    let alive = true;
-    try {
-      process.kill(pid, 0);
-    } catch (probe) {
-      alive = probe.code !== 'ESRCH';
+    const pid = await readLockPid();
+    if (pid === undefined && retry) {
+      await acquire(false);
+      return;
     }
-    if (alive || !retry) {
+    if (isPidAlive(pid) || !retry) {
       throw new UsageError(
-        `Another yarn samples command (pid ${pid}) is running.`,
+        pid
+          ? `Another yarn samples command (pid ${pid}) is running.`
+          : 'Another yarn samples command is running.',
       );
     }
-    await rm(lockFile, { force: true });
-    await acquire(false);
+    // Serialize stale-lock recovery so a second process cannot remove a fresh
+    // replacement lock created after both observed the same dead PID.
+    let recoverHandle;
+    try {
+      recoverHandle = await open(recoverLockFile, 'wx');
+    } catch (recoverError) {
+      if (recoverError.code === 'EEXIST') {
+        throw new UsageError(
+          'Another yarn samples command is recovering the lock.',
+        );
+      }
+      throw recoverError;
+    }
+    try {
+      await recoverHandle.close();
+      const currentPid = await readLockPid();
+      if (currentPid !== undefined && currentPid !== pid) {
+        throw new UsageError(
+          currentPid
+            ? `Another yarn samples command (pid ${currentPid}) is running.`
+            : 'Another yarn samples command is running.',
+        );
+      }
+      if (currentPid === pid) {
+        await rm(lockFile, { force: true });
+      }
+      await acquire(false);
+    } finally {
+      await rm(recoverLockFile, { force: true });
+    }
   }
 }
 

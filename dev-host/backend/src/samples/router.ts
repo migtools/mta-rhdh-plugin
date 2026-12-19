@@ -51,12 +51,14 @@ export function createRouter({ logger }: { logger: LoggerService }) {
   };
 
   router.get('/status', async (_req: Request, res: Response) => {
+    const jobAtStart = job ? { ...job, log: [...job.log] } : null;
     try {
       const { exitCode, result } = await runCli(['status']);
-      if (exitCode === 0) res.json({ status: result, job });
-      else res.status(500).json({ ...errorBody(result.error), job });
+      if (exitCode === 0) res.json({ status: result, job: jobAtStart });
+      else
+        res.status(500).json({ ...errorBody(result.error), job: jobAtStart });
     } catch (error) {
-      res.status(500).json({ ...errorBody(String(error)), job });
+      res.status(500).json({ ...errorBody(String(error)), job: jobAtStart });
     }
   });
 

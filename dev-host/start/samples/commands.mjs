@@ -39,6 +39,7 @@ async function regenerateCatalog() {
     );
     return;
   }
+  if (model.status.hubError) throw new Error(model.status.hubError);
   const components = sampleComponents(model);
   const path = await writeCatalog(components);
   log(`Wrote ${components.length} Components to ${path}`);
@@ -445,9 +446,24 @@ async function connect(key, entry) {
   return { ok: true, key, hubId: entry.hubId };
 }
 
+async function completeConnected(item) {
+  log(
+    `${item.key}: already connected to Hub application ${item.connectedHubId}; regenerating catalog`,
+  );
+  await regenerateCatalog();
+  return { ok: true, key: item.key, hubId: item.connectedHubId };
+}
+
 export async function importSample({ key }) {
   return withLock(async () => {
     const { item } = findSample(await hubModel(), key);
+    if (
+      item.connected &&
+      item.path === 'hub-import' &&
+      item.connectedHubId !== null
+    ) {
+      return completeConnected(item);
+    }
     requireAction(item, 'import');
     return connect(key, { hubId: item.hub.id });
   });
@@ -456,6 +472,14 @@ export async function importSample({ key }) {
 export async function link({ key, hubId }) {
   return withLock(async () => {
     const { item } = findSample(await hubModel(), key);
+    if (
+      item.connected &&
+      ['catalog-link', 'catalog-register'].includes(item.path) &&
+      item.connectedHubId !== null &&
+      (hubId === undefined || Number(hubId) === item.connectedHubId)
+    ) {
+      return completeConnected(item);
+    }
     requireAction(item, 'link');
     const choices = item.candidates
       .map(candidate => `${candidate.id} (${candidate.name})`)
@@ -482,6 +506,13 @@ export async function register({ key }) {
   return withLock(async () => {
     const model = await hubModel();
     const { item, sample } = findSample(model, key);
+    if (
+      item.connected &&
+      ['catalog-link', 'catalog-register'].includes(item.path) &&
+      item.connectedHubId !== null
+    ) {
+      return completeConnected(item);
+    }
     requireAction(item, 'register');
     const created = await createApplication(model.origin, sample.hub);
     log(`${key}: created Hub application ${created.id}`);

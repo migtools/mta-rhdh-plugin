@@ -62,6 +62,7 @@ type Job = {
   finishedAt?: string;
   exitCode?: number;
   log: string[];
+  result?: { error?: string };
 };
 type SampleRow = Sample & { id: string; name: string };
 
@@ -113,7 +114,8 @@ export function SampleDataPanel() {
   const catalogApi = useApi(catalogApiRef);
   const [status, setStatus] = useState<SamplesStatus>();
   const [job, setJob] = useState<Job | null>(null);
-  const [error, setError] = useState<string>();
+  const [commandError, setCommandError] = useState<string>();
+  const [refreshError, setRefreshError] = useState<string>();
   const [inFlight, setInFlight] = useState(false);
   // Sample name -> its catalog application ID ('' when the entity has none).
   const [catalog, setCatalog] = useState<Map<string, string>>();
@@ -158,8 +160,11 @@ export function SampleDataPanel() {
           ]),
         ),
       );
+      setRefreshError(undefined);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      setRefreshError(
+        failure instanceof Error ? failure.message : String(failure),
+      );
     }
   }, [request, catalogApi]);
 
@@ -216,7 +221,7 @@ export function SampleDataPanel() {
   const run = useCallback(
     async (path: string, body?: unknown) => {
       setInFlight(true);
-      setError(undefined);
+      setCommandError(undefined);
       try {
         const result = await request(path, {
           method: 'POST',
@@ -231,7 +236,9 @@ export function SampleDataPanel() {
         setPendingSince(Date.now());
         setCatalogStale(false);
       } catch (failure) {
-        setError(failure instanceof Error ? failure.message : String(failure));
+        setCommandError(
+          failure instanceof Error ? failure.message : String(failure),
+        );
       } finally {
         setInFlight(false);
         await refresh();
@@ -403,7 +410,8 @@ export function SampleDataPanel() {
             variant="tertiary"
             isDisabled={inFlight}
             onPress={() => {
-              setError(undefined);
+              setCommandError(undefined);
+              setRefreshError(undefined);
               refresh();
             }}
           >
@@ -445,13 +453,22 @@ export function SampleDataPanel() {
                 job.exitCode === 0 ? 'finished' : 'failed'
               }`}
           </Text>
+          {!jobRunning &&
+            job.exitCode !== 0 &&
+            typeof job.result?.error === 'string' &&
+            job.result.error && (
+              <Text as="p" variant="body-small" color="danger">
+                {job.result.error}
+              </Text>
+            )}
           <pre className={styles.log}>
             {(jobRunning ? lastLog : lastLog.slice(-1)).join('\n')}
           </pre>
         </div>
       )}
 
-      {error && <Alert status="danger" title={error} />}
+      {commandError && <Alert status="danger" title={commandError} />}
+      {refreshError && <Alert status="danger" title={refreshError} />}
 
       <Table
         {...tableProps}
