@@ -152,8 +152,11 @@ The development host and `yarn samples` do not bypass Hub authentication. If the
 Hub named by `MTA_HUB_BASE_URL` requires credentials (or rejects anonymous
 requests with `401 Unauthorized` or `403 Forbidden`):
 
-- `yarn samples push|status|register|reset` and `yarn start --scenario samples|live`
-  fail with the Hub HTTP status instead of silently reporting an empty inventory.
+- `yarn samples push|import|link|register|reset` and
+  `yarn start --scenario samples|live` fail with a non-zero exit code and the
+  Hub HTTP status instead of silently reporting an empty inventory. `yarn samples
+status` reports the failure in its `hubError` diagnostic field so `/sample-data`
+  can still display the error alongside the sample table.
 - On the **Sample data** page (`/sample-data`), home cards, and entity
   **Migration** tabs, `401`/`403` responses surface as explicit errors rather
   than "Not Started" or zero findings.

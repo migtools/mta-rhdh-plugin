@@ -1,4 +1,11 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   discoveryApiRef,
   fetchApiRef,
@@ -121,6 +128,7 @@ export function SampleDataPanel() {
   const [catalog, setCatalog] = useState<Map<string, string>>();
   const [pendingSince, setPendingSince] = useState<number | null>(null);
   const [catalogStale, setCatalogStale] = useState(false);
+  const refreshGenRef = useRef(0);
   const [linking, setLinking] = useState<SampleRow>();
   const [linkChoice, setLinkChoice] = useState<string>();
   const [resetOpen, setResetOpen] = useState(false);
@@ -142,8 +150,10 @@ export function SampleDataPanel() {
   );
 
   const refresh = useCallback(async () => {
+    const gen = ++refreshGenRef.current;
     try {
       const body = await request('/status');
+      if (gen !== refreshGenRef.current) return;
       const next: SamplesStatus = body.status;
       setStatus(next);
       setJob(body.job);
@@ -152,6 +162,7 @@ export function SampleDataPanel() {
         filter: { kind: 'Component', 'metadata.name': names },
         fields: ['metadata.name', 'metadata.annotations'],
       });
+      if (gen !== refreshGenRef.current) return;
       setCatalog(
         new Map(
           items.map(entity => [
@@ -162,6 +173,7 @@ export function SampleDataPanel() {
       );
       setRefreshError(undefined);
     } catch (failure) {
+      if (gen !== refreshGenRef.current) return;
       setRefreshError(
         failure instanceof Error ? failure.message : String(failure),
       );
@@ -204,11 +216,19 @@ export function SampleDataPanel() {
     if (!anyPending) {
       setPendingSince(null);
       setCatalogStale(false);
-    } else if (pendingSince === null) {
-      setPendingSince(Date.now());
-    } else if (Date.now() - pendingSince > CATALOG_TIMEOUT_MS) {
-      setCatalogStale(true);
+      return undefined;
     }
+    if (pendingSince === null) {
+      setPendingSince(Date.now());
+      return undefined;
+    }
+    const remaining = CATALOG_TIMEOUT_MS - (Date.now() - pendingSince);
+    if (remaining <= 0) {
+      setCatalogStale(true);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setCatalogStale(true), remaining);
+    return () => window.clearTimeout(timer);
   }, [anyPending, pendingSince, catalog]);
 
   const polling = jobRunning || (anyPending && !catalogStale);
@@ -220,6 +240,7 @@ export function SampleDataPanel() {
 
   const run = useCallback(
     async (path: string, body?: unknown) => {
+      refreshGenRef.current += 1;
       setInFlight(true);
       setCommandError(undefined);
       try {

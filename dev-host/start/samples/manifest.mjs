@@ -133,7 +133,10 @@ export async function loadSamples() {
         'analysisProfile is required exactly when expect is analyzed',
       );
     }
-    if (app.analysisProfile && !profileNames.has(app.analysisProfile)) {
+    if (
+      app.analysisProfile !== undefined &&
+      !profileNames.has(app.analysisProfile)
+    ) {
       fail(APPS, key, `unknown analysis profile "${app.analysisProfile}"`);
     }
   }

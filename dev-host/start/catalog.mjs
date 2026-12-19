@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -82,7 +83,10 @@ export async function writeCatalog(components) {
     },
   ];
   await mkdir(generatedDirectory, { recursive: true });
-  const temporary = new URL('catalog.yaml.tmp', generatedDirectory);
+  const temporary = new URL(
+    `catalog.${process.pid}.${randomUUID()}.tmp`,
+    generatedDirectory,
+  );
   await writeFile(
     temporary,
     `${entities

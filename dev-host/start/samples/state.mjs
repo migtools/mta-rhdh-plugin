@@ -58,9 +58,12 @@ async function acquire(retry) {
     const handle = await open(lockFile, 'wx');
     try {
       await handle.writeFile(String(process.pid));
-    } finally {
-      await handle.close();
+    } catch (writeError) {
+      await handle.close().catch(() => {});
+      await rm(lockFile, { force: true }).catch(() => {});
+      throw writeError;
     }
+    await handle.close();
   } catch (error) {
     if (error.code !== 'EEXIST') throw error;
     const pid = await readLockPid();
