@@ -135,8 +135,8 @@ expected analyzed` (for example after an interrupted push; it continues without
   it and the Sample data page shows the problem on that row.
 - Import, link, and register survive restarts. Pointing `.env` at a different Hub
   uses that Hub's own saved state, so Hub IDs never carry over.
-- `yarn samples reset --hub --yes` deletes only apps that `push` created; samples
-  that already existed in the Hub are left alone.
+- `yarn samples reset --hub --yes` deletes only apps that `push` or `register`
+  created; applications that already existed in the Hub are left alone.
 
 #### In both cases
 

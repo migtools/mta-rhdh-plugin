@@ -81,7 +81,7 @@ Do **not** include `/hub` in `MTA_HUB_BASE_URL`; the client adds it. No port-for
 | `live`    | Read-only  | One connected Component per Hub application                    |
 | `offline` | None       | The catalog-defined development samples without a Hub ID only  |
 
-Connected entity names are stable `mta-application-<Hub ID>` values, with the real application name as the title. Edit `dev-host/data/assignments.json` (keyed by application name) to assign applications to catalog users; the supplied validation applications belong to Chen. Other applications belong to the architect portfolio without a developer assignment.
+In the `samples` scenario, Component names and developer assignments (`assignedDeveloper`) come from `dev-host/data/samples/catalog.yaml`. In the `live` scenario, connected entity names are stable `mta-application-<Hub ID>` values (with the real application name as the title), and `dev-host/data/assignments.json` (keyed by application name) assigns applications to catalog users. Unassigned applications belong to the architect portfolio without a developer assignment.
 
 After registering a new application outside the `samples` workflow, restart `yarn start` to reload the snapshot. This is a development snapshot, **not** a scheduled production catalog provider. The catalog database is in memory, so each start contains exactly the selected scenario. `yarn start:frontend`, `yarn start:backend`, and `yarn start:tmux` use the same selector; frontend-only starts skip scenario preparation.
 
