@@ -28,6 +28,12 @@ function normalizeGroupRef(raw) {
   return `group:${namespace}/${name}`;
 }
 
+function expandEnv(value) {
+  return value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (match, name) =>
+    Object.hasOwn(process.env, name) ? process.env[name] : match,
+  );
+}
+
 function resolveOwner() {
   let configured;
   for (const filename of ['app-config.yaml', 'app-config.local.yaml']) {
@@ -35,16 +41,36 @@ function resolveOwner() {
     if (!existsSync(file)) continue;
     try {
       const parsed = YAML.parse(readFileSync(file, 'utf8'));
-      const value = parsed?.mta?.groups?.architect;
-      if (typeof value === 'string') configured = value;
+      if (!parsed || typeof parsed !== 'object') continue;
+      if (Object.hasOwn(parsed, 'mta')) {
+        if (parsed.mta === null) {
+          configured = undefined;
+          continue;
+        }
+        if (
+          typeof parsed.mta === 'object' &&
+          Object.hasOwn(parsed.mta, 'groups')
+        ) {
+          if (parsed.mta.groups === null) {
+            configured = undefined;
+            continue;
+          }
+          if (
+            typeof parsed.mta.groups === 'object' &&
+            Object.hasOwn(parsed.mta.groups, 'architect')
+          ) {
+            const value = parsed.mta.groups.architect;
+            configured =
+              typeof value === 'string' ? expandEnv(value) : undefined;
+          }
+        }
+      }
     } catch {
       // Ignore malformed local overrides and fall back to the default owner.
     }
   }
   return normalizeGroupRef(configured) ?? DEFAULT_OWNER;
 }
-
-const OWNER = resolveOwner();
 
 async function loadAssignments() {
   return JSON.parse(
@@ -82,7 +108,7 @@ export function component({
     spec: {
       type: 'service',
       lifecycle: 'experimental',
-      owner: OWNER,
+      owner: resolveOwner(),
       system: SYSTEM,
     },
   };
@@ -116,7 +142,7 @@ export async function writeCatalog(components) {
       apiVersion: 'backstage.io/v1alpha1',
       kind: 'System',
       metadata: { name: SYSTEM },
-      spec: { owner: OWNER },
+      spec: { owner: resolveOwner() },
     },
   ];
   await mkdir(generatedDirectory, { recursive: true });

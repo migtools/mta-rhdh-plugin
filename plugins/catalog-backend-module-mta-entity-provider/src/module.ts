@@ -191,9 +191,15 @@ export const catalogModuleMtaEntityProvider = createBackendModule({
       async init({ catalog, config, logger, scheduler, discovery }) {
         logger.info('MTA Entity Provider module initializing');
 
-        const owner = resolveArchitectOwner(
-          config.getOptionalString('mta.groups.architect'),
-        );
+        let configuredArchitectGroup: string | undefined;
+        try {
+          configuredArchitectGroup = config.getOptionalString(
+            'mta.groups.architect',
+          );
+        } catch {
+          configuredArchitectGroup = undefined;
+        }
+        const owner = resolveArchitectOwner(configuredArchitectGroup);
         const provider = new MtaEntityProvider(logger, discovery, owner);
         catalog.addEntityProvider(provider);
 
