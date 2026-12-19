@@ -146,6 +146,44 @@ expected analyzed` (for example after an interrupted push; it continues without
 - The first page load can take a few seconds while `/status` runs the CLI,
   which reads tasks from the Hub.
 
+#### Authentication failures (`401` / `403`)
+
+The development host and `yarn samples` do not bypass Hub authentication. If the
+Hub named by `MTA_HUB_BASE_URL` requires credentials (or rejects anonymous
+requests with `401 Unauthorized` or `403 Forbidden`):
+
+- `yarn samples push|status|register|reset` and `yarn start --scenario samples|live`
+  fail with the Hub HTTP status instead of silently reporting an empty inventory.
+- On the **Sample data** page (`/sample-data`), home cards, and entity
+  **Migration** tabs, `401`/`403` responses surface as explicit errors rather
+  than "Not Started" or zero findings.
+- Use an isolated development Hub configured for anonymous access for Phase 2 /
+  2a workflows, or `yarn start --scenario offline` when no Hub is available.
+
+#### Scenario walkthrough (reload, restart, repeat-load, reset)
+
+1. **Prepare & start**: Run `yarn samples push` (or start with
+   `yarn start --scenario samples` and click **Push samples to Hub** on
+   `/sample-data`). Confirm matched samples (`coolstore`, `customer-tomcat`,
+   `book-server`, `customer-tomcat-missing-branch`) appear on the Home page with
+   their real Hub states.
+2. **Exercise cohorts**: On `/sample-data`, run **Import** on `petclinic-legacy`
+   (keeps its Hub ID), **Link** on `daytrader7` (links to the existing Hub app),
+   and **Add to Hub** on `seam-booking` (creates one Hub app and starts
+   discovery). Wait ~5 s for catalog reprocessing and verify each Component's
+   **Migration** tab.
+3. **Browser reload & Backstage restart**: Reload the browser, then stop and
+   restart `yarn start --scenario samples`. Verify imported, linked, and
+   registered associations remain intact with no duplicate Components or
+   re-submitted analyses.
+4. **Repeat-load**: Re-run `yarn samples push` (or **Push samples to Hub**).
+   Existing matching apps log `exists`, completed tasks are not re-run, and
+   completed import/link/register actions are preserved.
+5. **Reset**: Run `yarn samples reset --yes` (or **Restore initial samples** on
+   `/sample-data`) to return to the initial cohort layout and delete only apps
+   created by `register` (add `--hub` to also remove `push`-created apps while
+   leaving unrelated Hub apps untouched).
+
 ## Registration template
 
 `/create` serves the scaffolder pages, including the MTA template in

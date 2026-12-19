@@ -27,7 +27,7 @@ plugins/scaffolder-backend-module-mta-actions/        Mock scaffolder consumer (
 plugins/auth-*-dev-users*/     Development persona sign-in (frontend + backend module)
 dev-host/app/, dev-host/backend/   Host frontend/backend packages
 dev-host/app-config.yaml       The single host config
-dev-host/data/                 Static catalog files, Hub seed bodies, developer assignments
+dev-host/data/                 Static catalog files, sample manifests, developer assignments
 dev-host/start/                `yarn start` scenario selector and catalog generation
 docs/                          Phase 2 user stories, RHDH comparison, demo recordings
 ```
@@ -83,7 +83,7 @@ Do **not** include `/hub` in `MTA_HUB_BASE_URL`; the client adds it. No port-for
 
 Connected entity names are stable `mta-application-<Hub ID>` values, with the real application name as the title. Edit `dev-host/data/assignments.json` (keyed by application name) to assign applications to catalog users; the supplied validation applications belong to Chen. Other applications belong to the architect portfolio without a developer assignment.
 
-After registering a new application in Hub, restart `yarn start` to reload the snapshot. This is a development snapshot, **not** a scheduled catalog provider or the complete Phase 2a sample-data loader. The catalog database is in memory, so each start contains exactly the selected scenario. `yarn start:frontend`, `yarn start:backend`, and `yarn start:tmux` use the same selector; frontend-only starts skip scenario preparation.
+After registering a new application outside the `samples` workflow, restart `yarn start` to reload the snapshot. This is a development snapshot, **not** a scheduled production catalog provider. The catalog database is in memory, so each start contains exactly the selected scenario. `yarn start:frontend`, `yarn start:backend`, and `yarn start:tmux` use the same selector; frontend-only starts skip scenario preparation.
 
 ### 3. Browser interactions
 
